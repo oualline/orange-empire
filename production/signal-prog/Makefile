@@ -1,0 +1,67 @@
+PROGS= garden button_type button_avr button_test
+PROGS_OBS=button_mcp ding
+
+CXX=g++
+CXXFLAGS=-std=c++17 -Wall -Wextra -ggdb -DGARDEN_RELAYS
+
+all: $(PROGS) 
+
+install: all
+	sudo chmod 755 /home/garden/bin
+	sudo cp $(PROGS) /home/garden/bin
+	sudo cp garden.sh /home/garden/bin
+	sudo chown garden:garden /home/garden/bin/garden
+	#
+	sudo chmod a+rx /home/garden/bin/garden
+	sudo chmod ug+s /home/garden/bin/garden
+	#
+	#sudo chown garden:garden /home/garden/bin/button_mcp
+	sudo chmod a+rx /home/garden/bin/garden
+	#sudo chmod ug+s /home/garden/bin/button_mcp
+	#
+	sudo chown garden:input /home/garden/bin/button_avr
+	sudo chmod a+rx /home/garden/bin/button_avr
+	sudo chmod ug+s /home/garden/bin/button_avr
+	#
+	echo "Do a make install-etc to install etc files"
+
+install-etc:
+	#sudo cp etc/garden /etc/init.d/
+	#sudo update-rc.d garden defaults 88
+	#sudo cp etc/button_mcp /etc/init.d/
+	#sudo update-rc.d button_mcp defaults 87
+	sudo cp udev/99-garden.rules /etc/udev/rules.d/
+
+button_type: button_type.cpp device.h
+	$(CXX) $(CXXFLAGS) -o button_type button_type.cpp
+
+button_mcp: button_mcp.cpp device.h
+	$(CXX) $(CXXFLAGS) -o button_mcp button_mcp.cpp -lusb-1.0
+
+button_test: button_test.cpp device.h button.h
+	$(CXX) $(CXXFLAGS) -o button_test button_test.cpp -lusb-1.0
+
+button_avr: button_avr.cpp device.h button.h
+	$(CXX) $(CXXFLAGS) -o button_avr button_avr.cpp -lusb-1.0
+
+GARDEN_SRC=garden.cpp 			\
+    ../relay-test/orig-relay.cpp	\
+    ../relay-test/relay.cpp		\
+    ../relay-test/saint-relay.cpp	\
+
+garden: garden.cpp $(GARDEN_SRC) ../relay-test/relay.h \
+        ../relay-test/orig-relay.h \
+        ../relay-test/saint-relay.h device.h button.h
+	$(CXX) $(CXXFLAGS) -DRELAY_GARDEN -I../relay-test -o garden $(GARDEN_SRC) -lrt -lpthread -lwiringPi -lftdi1
+
+process-key: process-key.cpp
+	$(CXX) $(CXXFLAGS) -o process-key process-key.cpp
+
+read-key: read-key.cpp
+	$(CXX) $(CXXFLAGS) -o read-key read-key.cpp
+
+ding: ding.cpp
+	$(CXX) $(CXXFLAGS) -o ding ding.cpp -lwiringPi
+
+clean:
+	rm -f $(PROGS)

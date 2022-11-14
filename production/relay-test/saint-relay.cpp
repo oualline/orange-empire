@@ -1,0 +1,76 @@
+
+#include <iostream>
+
+#include <stdlib.h>
+#include <unistd.h>
+#include <syslog.h>
+
+#include "relay.h"
+
+/**
+ * Initialize the relay controller.
+ * Turn everything off.
+ */
+void Saint::Init(const unsigned int index)
+{
+    if (Simulate)
+	return;
+
+    if ((ftdi = ftdi_new()) == 0)
+    {
+	std::cout << "ftdi_new failed" << std::endl;
+	exit(8);
+    }
+
+    // These are the vender and product numbers of the device
+    int result = ftdi_usb_open_desc_index(ftdi, 0x0403, 0x6001, nullptr, nullptr, index);
+
+    if (result != 0)
+    {
+	std::cerr << "Error: Unable to open ftdi device: " << result << 
+	    "(" << ftdi_get_error_string(ftdi) << std::endl;
+	exit(8);
+    }
+    ftdi_set_bitmode(ftdi, 0xFF, BITMODE_BITBANG);
+
+    // Start with everything off
+    RelayBits = 0;
+    result = ftdi_write_data(ftdi, &RelayBits, 1);
+    if (result != 1) {
+	throw(RelayError("ERROR: Unable to write to relay device"));
+    }
+}
+
+/**
+ * Set a relay to the given state
+ *
+ * @param ThreadName Who's calling
+ * @param Relay The relay (1-8) to set
+ * @param What Set it on or off
+ */
+void Saint::SetRelay(const char* const ThreadName, const unsigned int Relay, const RELAY_STATE What)
+{
+    if (Verbose) {
+	syslog(LOG_INFO, "THREAD: %s RELAY %d: STATE: %s",
+	    ThreadName, Relay,
+	    (What == RELAY_STATE::RELAY_ON ? "On" : "Off"));
+    }
+    if (Simulate)
+	return;
+    switch (What) {
+	case RELAY_STATE::RELAY_ON:
+	    RelayBits |= (1 << (Relay-1));
+	    break;
+	case RELAY_STATE::RELAY_OFF:
+	    RelayBits &= ~(1 << (Relay-1));
+	    break;
+	default:
+	    std::cerr << "ERROR: Impossible on/off value" << std::endl;
+	    exit(8);
+    }
+    // Write data get result
+    ssize_t result = ftdi_write_data(ftdi, &RelayBits, 1);
+    if (result != 1) {
+	throw(RelayError("ERROR: Unable to write to relay device"));
+    }
+}

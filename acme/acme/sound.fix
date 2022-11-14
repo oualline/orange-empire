@@ -1,0 +1,17 @@
+Code: Select all
+
+pi@rpib2-1:/ $ sudo nano /usr/share/alsa/alsa.conf
+
+Scroll down the file until you see text for the pcm defintion. For each pcm replace the text at the end of the definition with default. I will illustrate:
+
+Original:
+
+Code: Select all
+
+pcm.front cards.pcm.front
+
+Updated:
+
+Code: Select all
+
+pcm.front cards.pcm.default

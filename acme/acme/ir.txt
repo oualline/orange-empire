@@ -1,0 +1,45 @@
+Red -- Turn off
+Green -- On
+
+- -- Ding once
++ -- Ding 3 times
+EQ -- Ding tune
+
+
+0,100+,200+ -- Cycle 10
+1,2,3 -- Cycle 20
+4,5,6 -- Cycle 30
+7 -- Alpine
+8 -- Broadway
+9 -- All stop
+
+-------------------------------------
+GE Universal
+
+Power -- Turn off
+input -- Turn on
+
+1,2,3 -- Cycle 20
+4,5,6 -- Cycle 30
+7 -- Alpine
+8 -- Broadway
+9 -- All stop
+
+<<, >, >> -- Cycle 10
+Red -- Ding
+|| -- Ding three
+[] -- Shave
+
+Volume- -- Cycle 10
+Channel+ -- Cycle 20
+Volume+ -- Cycle 30
+Channel- -- Shave
+OK -- Ding
+
+info -- unused
+channel return -- unused
+
+enter -- sends no code
+setup -- sends no code
+0 -- No code
+

@@ -1,0 +1,1 @@
+avr-gcc -E -mmcu=atmega32u4         -I. -gdwarf-2 -DF_CPU=16000000UL -Os -funsigned-char -funsigned-bitfields -ffunction-sections -fpack-struct -fshort-enums -Wall -Wstrict-prototypes -Wa,-adhlns=./gpio_to_key.lst  -std=gnu99 -MMD -MP -MF .dep/gpio_to_key.o.d gpio_to_key.c 

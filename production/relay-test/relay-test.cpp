@@ -1,0 +1,147 @@
+/**
+ * \page Relay Test
+ *
+ * Test the relays and the relay class
+ *
+ * Interactive program that allows for the exercie
+ * of the relays.
+ */
+#include <string>
+#include <iostream>
+#include <sstream>
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <termios.h>
+#include <string.h> // needed for memset
+#include <poll.h>
+#include <syslog.h>
+
+#include "relay.h"
+/**
+ * Print the status of each relay an input
+ */
+static void status(void)
+{
+    for (unsigned int i = 0; i <= 16; ++i) {
+	std::cout << "Original Relay " << i << " state " << 
+		OrigRelay::RelayStatus(i) << std::endl;
+    }
+    for (unsigned int i = 0; i < 2; ++i) {
+	std::cout << "Original GPIO " << i << " state " << OrigRelay::GpioStatus(i) << std::endl;
+    }
+}
+
+/*
+ * Send an on/off command to a relay.
+ *
+ * @param relay String with relay number
+ * @param state State to change the relay to
+ */
+static void CmdRelay(const std::string& RelayName, enum RELAY_STATE state)
+{
+    if (RelayName.length() < 1) {
+	std::cout << "ERROR: No relay name specified" << std::endl;
+	return;
+    }
+    for (unsigned int i = 0; RelayInfo[i].name != nullptr; ++i) {
+	if (RelayName.at(0) == RelayInfo[i].id) {
+	    RelayInfo[i].FunctPtr("test", state);
+	    return;
+	}
+    }
+    std::cout << "ERROR: No such relay " << RelayName.at(0) << std::endl;
+}
+/**
+ * List the relays and their command characters
+ */
+static void ListRelays(void)
+{
+    // Loop through each relay listing them
+    for (unsigned int i = 0; RelayInfo[i].name != nullptr; ++i) {
+	std::cout << RelayInfo[i].id << " " << RelayInfo[i].name << std::endl;
+    }
+}
+/**
+ * Display help text
+ */
+static void help(void)
+{
+    std::cout << "? -- Help" << std::endl;
+    std::cout << "l -- List relays" << std::endl;
+    std::cout << "+<relay> -- Turn relay on " << std::endl;
+    std::cout << "-<relay> -- Turn relay off " << std::endl;
+    std::cout << "s -- Status " << std::endl;
+    std::cout << "r -- Reset " << std::endl;
+    std::cout << "q -- Quit " << std::endl;
+}
+int main(int argc, char* argv[])
+{
+    while (true) {
+	// Get the next option
+	int opt = getopt(argc, argv, "s:v:");
+	if (opt < 0)
+	    break;
+	switch (opt) {
+	    case 's':
+		if (strchr(optarg, 'o') != nullptr)
+		    OrigRelay::Simulate = true;
+		if (strchr(optarg, '1') != nullptr)
+		    Saint1.Simulate = true;
+		if (strchr(optarg, '2') != nullptr)
+		    Saint2.Simulate = true;
+		break;
+	    case 'v':
+		if (strchr(optarg, 'o') != nullptr)
+		    OrigRelay::Verbose = true;
+		if (strchr(optarg, '1') != nullptr)
+		    Saint1.Verbose = true;
+		if (strchr(optarg, '2') != nullptr)
+		    Saint2.Verbose = true;
+		break;
+	    default: /* '?' */
+		std::cerr << "Usage: " << argv[0] << "[-s<o12>] [-v<o12>] " << std::endl;
+		exit(EXIT_FAILURE);
+	}
+    }
+
+    OrigRelay::RelaySetup();
+    Saint1.Init(1);
+    Saint2.Init(0);
+
+    while (1) {
+	std::cout << "Cmd: " << std::flush;
+
+	std::string cmd;	// Command from the user
+	// Get the command
+	std::getline(std::cin, cmd);
+	if (cmd.length() <= 0) {
+	    help();
+	    continue;
+	}
+	switch (cmd.at(0)) {
+	    case 'l':
+		ListRelays();
+		break;
+	    case 's':
+		status();
+		break;
+	    case '+':
+		CmdRelay(cmd.substr(1), RELAY_STATE::RELAY_ON);
+		break;
+	    case '-':
+		CmdRelay(cmd.substr(1), RELAY_STATE::RELAY_OFF);
+		break;
+	    case 'r':
+		OrigRelay::RelayReset();
+		break;
+	    case 'q':
+		exit(0);
+	    default:
+		help();
+		break;
+	}
+    }
+}
