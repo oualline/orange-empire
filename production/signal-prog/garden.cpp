@@ -70,11 +70,8 @@ static const int C3_WAIT = 5;	// Wait five seconds between changes
 // Wig Wag / Bell wait
 static const int WW_WAIT = 15;	// Longer time for wig wag
 static const int BELL_WAIT = 3;	// Shorter time for bells
+static const int AFTER_TIME = 15; // Time to wait between bells
 
-static const int BELL_GPIO = 29;		// Gpio with bell solid state relay
-static const useconds_t DING_WAIT =  300000;	// Time to energize the bell
-static const useconds_t DING_SLEEP = 700000;	// Time to sleep between dings
-static const unsigned int DING_COUNT = 5;	// Time to ding
 
 // Noise reduction wait
 static const int NOISE_WAIT = 7;	// 10 seconds each noise reduction step
@@ -104,6 +101,20 @@ enum class HANDLER_ID {
 
     HANDLE_NOISE,	// Noise supression function
     HANDLE_LAST		// Last handler (not a real item)
+};
+// Names of the buttons listed above (must stay sinked).
+static const char* const BUTTON_NAMES[] = {
+    "H2 Dwarf",
+    "4 White",
+    "Crossing arm",
+    "3C color signal pair",
+    "LWW",
+    "Bell",
+    "UWW",
+    "Griswald",
+    "Big round",
+    "Track Cars",
+    nullptr
 };
 
 static const HANDLER_ID HANDLE_FIRST = HANDLER_ID::HANDLE_H2;	// First handler
@@ -316,9 +327,9 @@ static void generic_ww(
 	const RELAY_NAME relay_id, 
 	const int time = WW_WAIT)
 {
+    relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
     while (true) {
 	sem_clear(&me->sem);
-	relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
 
 	if (sem_wait(&me->sem) != 0) {
 	    if (errno == EAGAIN)
@@ -344,6 +355,8 @@ static void generic_ww(
 	// Display track open
 	relay(me->name, relay_id, RELAY_STATE::RELAY_ON);
 	sleep(time);
+	relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
+	sleep(AFTER_TIME);
     }
 }
 /*
@@ -408,9 +421,7 @@ static void* handle_arm(void* me_v)
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
     
     while (true) {
-#if 0
 	relay(me->name, RELAY_NAME::H2, RELAY_STATE::RELAY_OFF);
-#endif // 0
 	sem_clear(&me->sem);
 	if (sem_wait(&me->sem) != 0) {
 	    if (errno == EAGAIN)
@@ -418,10 +429,8 @@ static void* handle_arm(void* me_v)
 	    syslog(LOG_ERR, "h2: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
-#if 0
 	relay(me->name, RELAY_NAME::H2, RELAY_STATE::RELAY_ON);
-#endif // 0
-	sem_wait_time(&me->sem, XING_WAIT);
+	sleep(XING_WAIT);
     }
     return (NULL);
 }
@@ -450,7 +459,7 @@ static void* handle_griswald(void* me_v)
 	}
 	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_OFF);
 	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_ON);
-	sem_wait_time(&me->sem, XING_WAIT);
+	sleep(XING_WAIT);
     }
     return (NULL);
 }
@@ -896,6 +905,11 @@ static std::string do_cmd(const char* const cmd)
 	case 't':
 	    lamp_test();
 	    return ("OK");
+	case 'l':
+	    for (unsigned int i = 0; BUTTON_NAMES[i] != nullptr; ++i) {
+		std::cout << i << ": " << BUTTON_NAMES[i];
+	    }
+	    break;
 	case 'b':
 	    return (do_button(cmd[1]));
 	case 's':
@@ -906,6 +920,7 @@ static std::string do_cmd(const char* const cmd)
 		    "r -- reset\n"
 		    "i -- IP addr -- to console\n"
 		    "t -- lamp test\n"
+		    "l -- List buttons\n"
 		    "b<x> -- Push button x\n"
 		    "x -- Exit\n");
     }
@@ -1151,14 +1166,13 @@ int main(int argc, char *argv[])
 	    exit(EXIT_FAILURE);
 	}
 	wiringPiSetup();	// Setup the GPI
-	pinMode(BELL_GPIO, OUTPUT);
 
 	// Open up the syslog system
 	openlog("garden", stdout_log ? LOG_PERROR : 0, LOG_USER); 
 
 	OrigRelay::RelaySetup();
-	Saint1.Init(1);
-	Saint2.Init(0);
+	Saint1.Init();
+	Saint2.Init();
 
 	pthread_t socket_id;	// ID number of the handler
 	if (pthread_create(&socket_id, NULL, start_socket, NULL)) {
