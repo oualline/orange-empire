@@ -108,8 +108,8 @@ int main(int argc, char* argv[])
     }
 
     OrigRelay::RelaySetup();
-    Saint1.Init(1);
-    Saint2.Init(0);
+    Saint1.Init();
+    Saint2.Init();
 
     while (1) {
 	std::cout << "Cmd: " << std::flush;
