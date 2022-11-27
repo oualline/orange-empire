@@ -79,6 +79,6 @@ int main(int argc, char* argv[])
 	}
 
 	if (bad)
-	    sleep(10);
+	    sleep(5);
     }
 }

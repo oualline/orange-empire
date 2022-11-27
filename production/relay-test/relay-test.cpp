@@ -106,6 +106,7 @@ int main(int argc, char* argv[])
 		exit(EXIT_FAILURE);
 	}
     }
+    openlog("relay_test", LOG_PERROR, LOG_USER);
 
     OrigRelay::RelaySetup();
     Saint1.Init();

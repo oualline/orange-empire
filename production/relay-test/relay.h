@@ -76,8 +76,8 @@ class RelayError: public std::exception {
     D(VLB_RED,    "l) VLB Red",                'l', ORIG(11)), /* [11] Original */ \
     D(T_GREEN,    "m) Tall Green",             'm', ORIG(12)), /* [14] Original */ \
     D(T_YELLOW,   "n) Tall Yellow",            'n', ORIG(13)), /* [13] Original */ \
-    D(T_RED,      "o) Tall Red",               'o', ORIG(13)), /* [13] Original */ \
-    D(H2,         "p) HW",                     'p', ORIG(15)), /* [15] Original */ \
+    D(T_RED,      "o) Tall Red",               'o', ORIG(14)), /* [14] Original */ \
+    D(H2,         "p) H2",                     'p', ORIG(15)), /* [15] Original */ \
                                                                                    \
     D(SAINT_1_1, "Sait 1.1", '1', SAINT1(1)), /* [1] TODO: Saint */                \
     D(SAINT_1_2, "Sait 1.2", '2', SAINT1(2)), /* [2] TODO: Saint */                \
@@ -88,14 +88,14 @@ class RelayError: public std::exception {
     D(W3_YELLOW, "7) 3W Yellow", '7', SAINT1(7)), /* [7] Saint1 */                 \
     D(W3_GREEN,  "8) 3W Green",  '8', SAINT1(8)), /* [8] Saint1 */                 \
                                                                                    \
-    D(LWW,      "A) LWW",      'A', SAINT2(1)), /* [1] Saint2 */                   \
-    D(BELL,     "B_ BELL",     'B', SAINT2(2)), /* [2] Saint2 */                   \
-    D(GRISWALD, "C) Griswald", 'C', SAINT2(3)), /* [3] Saint2 */                   \
-    D(UWW,      "D) UWW",      'D', SAINT2(4)), /* [4] Saint2 */                   \
-    D(SAINT_2_5, "Sait 2.5", 'E', SAINT2(5)), /* [5] TODO: Saint */                \
-    D(SAINT_2_6, "Sait 2.6", 'F', SAINT2(6)), /* [6] TODO: Saint */                \
-    D(SAINT_2_7, "Sait 2.7", 'G', SAINT2(7)), /* [7] TODO: Saint */                \
-    D(SAINT_2_8, "Sait 2.8", 'H', SAINT2(8)), /* [8] TODO: Saint */                \
+    D(LWW,        "A) LWW",       'A', SAINT2(1)), /* [1] Saint2 */                \
+    D(BELL,       "B) BELL",      'B', SAINT2(2)), /* [2] Saint2 */                \
+    D(GRISWALD,   "C) Griswald",  'C', SAINT2(3)), /* [3] Saint2 */                \
+    D(UWW,        "D) UWW",       'D', SAINT2(4)), /* [4] Saint2 */                \
+    D(SAINT_2_5,  "E)Sait 2.5",   'E', SAINT2(5)), /* [5] TODO: Saint */           \
+    D(XING_ARM,   "F)Xing Arm",   'F', SAINT2(6)), /* [6] Saint2 */                \
+    D(XING_LIGHT, "G)Xing Light", 'G', SAINT2(7)), /* [7] Saint2 */                \
+    D(XING_BELL,  "H)Xing Bell",  'H', SAINT2(8)), /* [8] Saint2 */                \
     
 #endif // RELAY_GARDEN
 

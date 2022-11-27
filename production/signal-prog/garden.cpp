@@ -9,11 +9,11 @@
  * The system responds to the incoming events and runs the signals.
  *
  */
-#undef GPIO	// Handle gpio inputs
 
 #include <iostream>
 #include <map>
 #include <sstream>
+#include <mutex>
 
 #include <cstdio>
 
@@ -53,11 +53,13 @@ static bool debug = false;	// Do not go into background
 // Configuration
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
+// Silent Swtich
+static const int SILENT_SWITCH = 7;	// GPIO for silence
 // H2 Signal
 static const int H2_WAIT = 5;	// Turn lunar for 5 seconds
 
 // Crossing arm
-static const int XING_WAIT = 15;// Come down for 15 seconds
+static const int XING_WAIT = 20;// Come down for 20 seconds
 
 // Track cars
 static const int CAR_WAIT = 6;	// Track cars move from indicator to indicator every 6 seconds
@@ -69,8 +71,9 @@ static const int C3_WAIT = 5;	// Wait five seconds between changes
 
 // Wig Wag / Bell wait
 static const int WW_WAIT = 15;	// Longer time for wig wag
-static const int BELL_WAIT = 3;	// Shorter time for bells
-static const int AFTER_TIME = 15; // Time to wait between bells
+static const int BELL_WAIT = 2;	// Shorter time for bells
+static const time_t AFTER_BELL = 15;	// Sleep after ringing bell
+static const time_t AFTER_WW = 15;	// Sleep after ringing doing wig wag
 
 
 // Noise reduction wait
@@ -149,9 +152,11 @@ struct handler_info {
 };
 
 static const int SWITCH_NO_SOUND = 0;	// The number of the "No Sound" switch
+#ifdef LOW_NOISE
 static const int SWITCH_LOW_NOISE = 1;	// The number of the "Low sound" switch
 
 static volatile bool low_noise_active = false;	// Are we in the low noise routine
+#endif // LOW_NOISE
 
 // Are the signals under control of the low noise function
 static enum {SIGNAL_NORMAL, SIGNAL_LOW_NOISE} signal_mode = SIGNAL_NORMAL;
@@ -211,7 +216,7 @@ static struct handler_info handler_array[] = {
     }, {
 	handle_arm,		// 2
 	{{0}},
-	"w4",
+	"arm",
 	HANDLER_ID::HANDLE_ARM
     }, {
 	handle_c3,		// 3
@@ -321,15 +326,19 @@ static void* handle_h2(void* me_v) {
  * 	me -- Information about me
  *	relay_id -- Relay to turn on and off
  *	time -- Time to sound the item
+ *	AfterTime -- Time to wait afterwards in seconds
  */
 static void generic_ww(
 	struct handler_info* const me, 
 	const RELAY_NAME relay_id, 
-	const int time = WW_WAIT)
+	const int time = WW_WAIT,
+	const time_t AfterTime = 0)
 {
-    relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
+    static std::mutex ww_lock;	// Lock so only one ww (or bell) at a time
+
     while (true) {
 	sem_clear(&me->sem);
+	relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
 
 	if (sem_wait(&me->sem) != 0) {
 	    if (errno == EAGAIN)
@@ -342,21 +351,29 @@ static void generic_ww(
 	    continue;
 	}
 #endif // GPIO
+#ifdef LOW_NOISE
 	if (low_noise_active)
 	    continue;
 
-#ifdef GPIO
 	if (gpio_status(SWITCH_LOW_NOISE) == "0") {
 	    low_noise_active = true;
 	    push(HANDLE_ID::HANDLE_NOISE);
 	}
-#endif // GPIO
+#endif // LOW_NOISE
+	if (!ww_lock.try_lock()) {
+	    syslog(LOG_WARNING, "Could run %s.  Locked by someone else", me->name);
+	    continue;
+	}
+	syslog(LOG_INFO, "Running %s", me->name);
 
-	// Display track open
+	// Display turn on relay
 	relay(me->name, relay_id, RELAY_STATE::RELAY_ON);
 	sleep(time);
-	relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
-	sleep(AFTER_TIME);
+	if (AfterTime != 0) {
+	    relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
+	    sleep(AfterTime);
+	}
+	ww_lock.unlock();
     }
 }
 /*
@@ -372,7 +389,7 @@ static void* handle_lww(void* me_v)
     // Pointer to the information for the
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
 
-    generic_ww(me, RELAY_NAME::LWW);
+    generic_ww(me, RELAY_NAME::LWW, AFTER_WW);
     return (NULL);
 }
 /*
@@ -388,7 +405,7 @@ static void* handle_uww(void* me_v)
     // Pointer to the information for the
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
 
-    generic_ww(me, RELAY_NAME::UWW);
+    generic_ww(me, RELAY_NAME::UWW, AFTER_WW);
     return (NULL);
 }
 /*
@@ -404,7 +421,7 @@ static void* handle_bell(void* me_v)
     // Pointer to the information for the
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
 
-    generic_ww(me, RELAY_NAME::BELL, BELL_WAIT);
+    generic_ww(me, RELAY_NAME::BELL, BELL_WAIT, AFTER_BELL);
     return (NULL);
 }
 /*
@@ -421,15 +438,20 @@ static void* handle_arm(void* me_v)
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
     
     while (true) {
-	relay(me->name, RELAY_NAME::H2, RELAY_STATE::RELAY_OFF);
+	relay(me->name, RELAY_NAME::XING_LIGHT, RELAY_STATE::RELAY_OFF);
+	relay(me->name, RELAY_NAME::XING_BELL, RELAY_STATE::RELAY_OFF);
+	relay(me->name, RELAY_NAME::XING_ARM, RELAY_STATE::RELAY_ON);
 	sem_clear(&me->sem);
 	if (sem_wait(&me->sem) != 0) {
 	    if (errno == EAGAIN)
 		continue;
-	    syslog(LOG_ERR, "h2: ERROR: Semaphore failed -- abort ");
+	    syslog(LOG_ERR, "arm: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
-	relay(me->name, RELAY_NAME::H2, RELAY_STATE::RELAY_ON);
+	if (digitalRead(SILENT_SWITCH) != 0) 
+	    relay(me->name, RELAY_NAME::XING_BELL, RELAY_STATE::RELAY_ON);
+	relay(me->name, RELAY_NAME::XING_LIGHT, RELAY_STATE::RELAY_ON);
+	relay(me->name, RELAY_NAME::XING_ARM, RELAY_STATE::RELAY_OFF);
 	sleep(XING_WAIT);
     }
     return (NULL);
@@ -493,7 +515,9 @@ static void* handle_car(void* me_v)
 	    syslog(LOG_ERR, "car: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Train runs from right to left
 	// First we have no train
@@ -503,34 +527,44 @@ static void* handle_car(void* me_v)
 	relay(me->name, RELAY_NAME::WHITE,    RELAY_STATE::RELAY_ON);
 
 	sem_wait_time(&me->sem, CAR_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Train has reached the track car indicator (white light)
 	relay(me->name, RELAY_NAME::WHITE, RELAY_STATE::RELAY_OFF);
 
 	sem_wait_time(&me->sem, CAR_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Train has reached the dots 
 	relay(me->name, RELAY_NAME::WHITE, RELAY_STATE::RELAY_ON);
 	relay(me->name, RELAY_NAME::DOTS, RELAY_STATE::RELAY_OFF);
 
 	sem_wait_time(&me->sem, CAR_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Train has reached the first semaphore
 	relay(me->name, RELAY_NAME::DOTS, RELAY_STATE::RELAY_ON);
 	relay(me->name, RELAY_NAME::TS_RIGHT, RELAY_STATE::RELAY_OFF);
 
 	sem_wait_time(&me->sem, CAR_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Train has reached the second semaphore
 	relay(me->name, RELAY_NAME::TS_RIGHT, RELAY_STATE::RELAY_ON);
 	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_OFF);
 
 	sem_wait_time(&me->sem, CAR_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Now we turn things off because the demo is done
 	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_OFF);
@@ -538,6 +572,12 @@ static void* handle_car(void* me_v)
     }
     return (NULL);
 }
+#ifndef LOW_NOISE
+static void* handle_noise(void* /*me_v*/) 
+{
+    return (nullptr);
+}
+#else // LOW_NOISE
 /*
  * handle_noise -- Handle the noise reduction function
  *
@@ -562,7 +602,9 @@ static void* handle_noise(void* me_v)
 	    exit(8);
 	}
 
+#ifdef LOW_NOISE
 	signal_mode = SIGNAL_LOW_NOISE;
+#endif // LOW_NOISE
 	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_ON);
 	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_ON);
 	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_ON);
@@ -608,6 +650,27 @@ static void* handle_noise(void* me_v)
     }
     return (NULL);
 }
+#endif // LOW_NOISE
+/**
+ * Set the relay state for vlb or tall to the given state
+ *
+ * @param current_state The current state (updated)
+ * @param wanted_state  Where we want to be
+ * @param name Name of the signal
+ * @param relays The list of relays to set
+ */
+static void set_state(RELAY_STATE current_state[3],
+	const RELAY_STATE wanted_state[3],
+	const char* const name,
+	const RELAY_NAME relays[3])
+{
+    for (unsigned int i = 0; i < 3; ++i) {
+	if (current_state[i] != wanted_state[i]) {
+	    relay(name, relays[i], wanted_state[i]);
+	    current_state[i] = wanted_state[i];
+	}
+    }
+}
 /*
  * handle_c3 -- VLB and tall lights
  *
@@ -623,61 +686,69 @@ static void* handle_c3(void* me_v)
     // Pointer to the information for the
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
     
+    relay(me->name, RELAY_NAME::VLB_RED,    RELAY_STATE::RELAY_OFF);
+    relay(me->name, RELAY_NAME::VLB_YELLOW, RELAY_STATE::RELAY_OFF);
+    relay(me->name, RELAY_NAME::VLB_GREEN,  RELAY_STATE::RELAY_OFF);
+    relay(me->name, RELAY_NAME::T_RED,      RELAY_STATE::RELAY_OFF);
+    relay(me->name, RELAY_NAME::T_YELLOW,   RELAY_STATE::RELAY_OFF);
+    relay(me->name, RELAY_NAME::T_GREEN,    RELAY_STATE::RELAY_OFF);
+
+#define RON  RELAY_STATE::RELAY_ON	// Shorthand for below table
+#define ROFF RELAY_STATE::RELAY_OFF	// Shorthand for below table
+
+    // What we want the two signals to look like
+    struct relay_state {
+	RELAY_STATE tall_color[3];	// RYG colors tall light
+	RELAY_STATE vlb_color[3];	// RYG colors VLB light
+    };
+#define RED_INDEX 0	// Red index
+#define YELLOW_INDEX 1	// Yellow index
+#define GREEN_INDEX 2	// Green index
+
+#define N_STATES 5	// Number of states in table
+    static const struct relay_state state_list[] = {
+	{{ROFF, ROFF, RON }, {ROFF, ROFF, RON }},	// No train: GREEN,  GREEN
+	{{RON , ROFF, ROFF}, {ROFF, ROFF, RON }},	// Train 1:  RED,    GREEN
+	{{ROFF, RON , ROFF}, {RON , ROFF, ROFF}},	// Train 2:  YELLOW, RED
+	{{ROFF, ROFF, RON }, {ROFF, RON , ROFF}},	// Train 3:  GREEN,  YELLOW
+	{{ROFF, ROFF, RON }, {ROFF, ROFF, RON }},	// Train 4:  GREEN,  GREEN
+    };
+    // The relay list for the Tall signal
+    static const RELAY_NAME TALL_RELAYS[3] =  {
+		    RELAY_NAME::T_RED, 
+		    RELAY_NAME::T_YELLOW, 
+		    RELAY_NAME::T_GREEN};
+
+    // The relay list for the VLB signal
+    static const RELAY_NAME VLB_RELAYS[3] =  {
+		    RELAY_NAME::VLB_RED, 
+		    RELAY_NAME::VLB_YELLOW, 
+		    RELAY_NAME::VLB_GREEN};
+
     while (true) {
 	sem_clear(&me->sem);
-
-	relay(me->name, RELAY_NAME::VLB_RED,    RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::VLB_YELLOW, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::VLB_GREEN,  RELAY_STATE::RELAY_OFF);
-
-	relay(me->name, RELAY_NAME::T_RED,    RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::T_YELLOW, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::T_GREEN,  RELAY_STATE::RELAY_OFF);
-
 	if (sem_wait(&me->sem) != 0) {
 	    if (errno == EAGAIN)
 		continue;
-	    syslog(LOG_ERR, "south: ERROR: Semaphore failed -- abort ");
+	    syslog(LOG_ERR, "car: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
 
-	// Display both green
-	relay(me->name, RELAY_NAME::VLB_GREEN, RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::T_GREEN,   RELAY_STATE::RELAY_ON);
+	struct relay_state current_state = {{ROFF, ROFF, ROFF}, {ROFF, ROFF, ROFF}};
 
-	sem_wait_time(&me->sem, C3_WAIT);
+	for (unsigned int i = 0; i < N_STATES; ++i) {
+	    set_state(current_state.tall_color,
+		    state_list[i].tall_color,
+		    me->name, 
+		    TALL_RELAYS);
 
-	// Tall to red
-	relay(me->name, RELAY_NAME::T_GREEN, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::T_RED,   RELAY_STATE::RELAY_ON);
+	    set_state(current_state.vlb_color,
+		    state_list[i].vlb_color,
+		    me->name, 
+		    VLB_RELAYS);
+	    sleep(C3_WAIT);
+	}
 
-	sem_wait_time(&me->sem, C3_WAIT);
-
-	// Tall to yellow, VLB to red
-	relay(me->name, RELAY_NAME::T_RED,     RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::T_YELLOW,  RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::VLB_GREEN, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::VLB_RED,   RELAY_STATE::RELAY_ON);
-
-	sem_wait_time(&me->sem, C3_WAIT);
-
-	// Tall to green, VLB to yellow
-	relay(me->name, RELAY_NAME::T_YELLOW,   RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::T_GREEN,    RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::VLB_RED,    RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::VLB_YELLOW, RELAY_STATE::RELAY_ON);
-
-	sem_wait_time(&me->sem, C3_WAIT);
-
-	// Tall to green, Green to yellow
-	relay(me->name, RELAY_NAME::VLB_YELLOW, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::VLB_GREEN,  RELAY_STATE::RELAY_ON);
-
-	sem_wait_time(&me->sem, C3_WAIT);
-
-	// All off
-	relay(me->name, RELAY_NAME::T_GREEN,   RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::VLB_GREEN, RELAY_STATE::RELAY_OFF);
     }
     return (NULL);
 }
@@ -711,27 +782,35 @@ static void* handle_round(void* me_v)
 	    syslog(LOG_ERR, "c3: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Display red
 	relay(me->name, RELAY_NAME::R3_RED, RELAY_STATE::RELAY_ON);
 
 	sem_wait_time(&me->sem, C3_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Display yellow
 	relay(me->name, RELAY_NAME::R3_RED, RELAY_STATE::RELAY_OFF);
 	relay(me->name, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_ON);
 
 	sem_wait_time(&me->sem, C3_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
 
 	// Display green
 	relay(me->name, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_OFF);
 	relay(me->name, RELAY_NAME::R3_GREEN, RELAY_STATE::RELAY_ON);
 
 	sem_wait_time(&me->sem, C3_WAIT);
+#ifdef LOW_NOISE
 	if (signal_mode == SIGNAL_LOW_NOISE) continue;
+#endif // LOW_NOISE
     }
     return (NULL);
 }
@@ -1166,6 +1245,7 @@ int main(int argc, char *argv[])
 	    exit(EXIT_FAILURE);
 	}
 	wiringPiSetup();	// Setup the GPI
+	pinMode(SILENT_SWITCH, INPUT);
 
 	// Open up the syslog system
 	openlog("garden", stdout_log ? LOG_PERROR : 0, LOG_USER); 
@@ -1186,7 +1266,9 @@ int main(int argc, char *argv[])
 	}
 
 	// Loop through each handler and start it
-	for(int id = static_cast<int>(HANDLE_FIRST); id < static_cast<int>(HANDLER_ID::HANDLE_LAST); ++id) {
+	for(int id = static_cast<int>(HANDLE_FIRST); 
+		id < static_cast<int>(HANDLER_ID::HANDLE_LAST); 
+		++id) {
 	    if (sem_init(&handler_array[id].sem, 0, 0) == -1) {
 		syslog(LOG_ERR, "sem_init failed -- abort");
 		exit(8);
@@ -1209,7 +1291,7 @@ int main(int argc, char *argv[])
 	    cmd_line();
 	} else {
 	    while (1) {
-		wait(NULL);
+		sleep(9999);
 	    }
 	}
 	exit(0);

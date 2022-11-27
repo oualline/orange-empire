@@ -22,9 +22,11 @@ class config {
 	{
 	    get_config();
 	}
+	config(const config&) = delete;
+	config(config&&) = delete;
+	config& operator = (const config&) = delete;
+	config& operator = (config&&) = delete;
 	~config() = default;
-	config(const config&) = default;
-	config& operator = (const config&) = default;
     private:
 	std::string get_config_name(void) {
 	    if (access(GLOBAL_NAME, W_OK) == 0)

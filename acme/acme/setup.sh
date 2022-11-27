@@ -1,3 +1,4 @@
+# Setup the raspberry pi to run the acme
 setterm --blank 0
 setterm --cursor off
 amixer cset numid=3 1 

@@ -49,9 +49,11 @@ class head {
 	// How do we change the stop/go aspect of the signal
 	enum class SIGNAL_HOW {ARMS_ONLY, LIGHTS_ONLY, ARMS_AND_LIGHTS, AS_CONF};
     public:
-	head(const struct head_map& _head_info): arm_state(ARM_STATE::ARM_NONE), head_info(_head_info) {};
-	head(const head&) = default;
-	head& operator = (const head&) = default;
+	explicit head(const struct head_map& _head_info): arm_state(ARM_STATE::ARM_NONE), head_info(_head_info) {};
+	head(const head&) = delete;
+	head(head&&) = delete;
+	head& operator = (const head&) = delete;
+	head& operator = (head&&) = delete;
 	~head(void)
 	{
 	    fold_arms();
@@ -99,11 +101,11 @@ class head {
 	void fold_arms(void);
 	void stop(SIGNAL_HOW how, const bool enabled);
 	void go(SIGNAL_HOW how, const bool enabled);
-	void lights_off(void);
+	void lights_off(void) const;
 	/**
 	 * Sound the bell
 	 */
-	void bell()
+	void bell() const
 	{
 	    RELAY("manual", head_info.bell, RELAY_ON);
 	    sleep_10(DELAY_TIME);
@@ -112,7 +114,7 @@ class head {
 	/**
 	 * Return true if the arms are in go position
 	 */
-	bool is_go(void) {
+	bool is_go(void) const {
 	    return (arm_state == ARM_STATE::ARM_GO);
 	}
 };

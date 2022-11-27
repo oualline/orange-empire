@@ -132,7 +132,7 @@ void head::go(enum SIGNAL_HOW how, const bool enabled)
 /********************************************************
  * Turn the lights off
  ********************************************************/
-void head::lights_off(void)
+void head::lights_off(void) const
 {
     RELAY("manual", head_info.red_light, RELAY_OFF);
     RELAY("manual", head_info.green_light, RELAY_OFF);
