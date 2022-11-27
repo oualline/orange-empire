@@ -1,3 +1,4 @@
+python3 resize.py
 
 if [ ! -f /mnt/usb/part2.tar.gz ] ; then
     echo "File /mnt/usb/part2.tar.gz must be there"
@@ -38,4 +39,8 @@ bash ./password.sh
 for dir in date docent garden pi reboot ; do
     chown -R ${dir}:${dir} /home/$dir
 done
-su -c "(cd /home/pi/orange; git clone -q /mnt/usb/git programs)" pi
+su -c "(cd /home/pi/orange; git clone -q /mnt/usb/git2 programs)" pi
+grep EDITOR /home/pi/.bashrc
+if [ $? != 0 ]; then
+    echo "export EDITOR=/usr/bin/vim" >>/home/pi/.bashrc
+fi

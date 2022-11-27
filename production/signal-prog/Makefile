@@ -10,7 +10,7 @@ install: all
 	sudo chmod 755 /home/garden/bin
 	sudo cp $(PROGS) /home/garden/bin
 	sudo cp garden.sh /home/garden/bin
-	sudo chown garden:garden /home/garden/bin/garden
+	sudo chown root:root /home/garden/bin/garden
 	#
 	sudo chmod a+rx /home/garden/bin/garden
 	sudo chmod ug+s /home/garden/bin/garden

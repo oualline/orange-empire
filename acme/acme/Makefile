@@ -1,4 +1,3 @@
-IR_DIR=../../../../ir
 SRCS= \
 	../../production/relay-test/relay.cpp \
 	../../production/relay-test/orig-relay.cpp \
@@ -7,16 +6,23 @@ SRCS= \
 	bell-diag.cpp   \
 	demo-common.cpp \
 	hw.cpp          \
-	$(IR_DIR)/ir.cpp \
+	ir.cpp 		\
 	long-demo.cpp   \
 	master.cpp      \
 	short-demo.cpp  \
-	wind-demo.cpp   
+	wind-demo.cpp   \
+	conf.cpp
 
 CFLAGS=-DRELAY_ACME -g -Wall -Wextra -std=c++2a \
-    -I../../production/relay-test/ -I$(IR_DIR)
+    -I../../production/relay-test/ 
 
-all: all-off acme master long-demo short-demo wind-demo bell-diag
+all: all-off acme master long-demo short-demo wind-demo bell-diag conf ir
+
+ir: ir.cpp
+	g++ $(CFLAGS) -DTEST -o ir ir.cpp -lpthread
+
+conf: conf.o
+	g++ $(CFLAGS) -o conf conf.o 
 
 all-off:all-off.o relay.o orig-relay.o
 	g++ $(CFLAGS) -o all-off all-off.o relay.o orig-relay.o
@@ -69,11 +75,11 @@ ACME_OBJS=acme.o relay.o common.o hw.o ir.o orig-relay.o
 acme: $(ACME_OBJS)
 	g++ $(CFLAGS) -o acme $(ACME_OBJS) -lpthread
 
-ir.o: $(IR_DIR)/ir.cpp $(IR_DIR)/ir.h
-	g++ $(CFLAGS) -c -o ir.o $(IR_DIR)/ir.cpp
+ir.o: ir.cpp ir.h
+	g++ $(CFLAGS) -c -o ir.o ir.cpp
 
-acme.o: acme.cpp buttons.h $(IR_DIR)/ir.h
-	g++ $(CFLAGS) -I$(IR_DIR) -c acme.cpp
+acme.o: acme.cpp buttons.h ir.h
+	g++ $(CFLAGS) -c acme.cpp
 
 demo.o: demo.cpp buttons.h
 	g++ $(CFLAGS) -c demo.cpp
@@ -85,9 +91,9 @@ orig-relay.o: ../../production/relay-test/orig-relay.cpp
 	g++ $(CFLAGS) -c ../../production/relay-test/orig-relay.cpp
 
 DESTDIR=/home/garden/bin
-install: acme master wind-demo short-demo long-demo setup.sh first.sh acme.conf vol_cmd.sh
+install: acme master wind-demo short-demo long-demo setup.sh first.sh acme.conf vol_cmd.sh conf
 	-sudo killall acme master wind-demo short-demo long-demo 
-	sudo cp setup.sh first.sh acme master wind-demo short-demo long-demo vol_cmd.sh /home/garden/bin
+	sudo cp setup.sh first.sh acme master wind-demo short-demo long-demo vol_cmd.sh conf /home/garden/bin
 	sudo chown root $(DESTDIR)/master
 	sudo chmod u+s $(DESTDIR)/master
 	sudo chown root $(DESTDIR)/long-demo
@@ -106,7 +112,7 @@ install: acme master wind-demo short-demo long-demo setup.sh first.sh acme.conf 
 	sudo chown garden:garden /home/garden/.bashrc
 
 clean:
-	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag
+	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag conf ir
 
 %.d:%.cpp
 	g++ $(CFLAGS) -MM $*.cpp > $*.d
