@@ -151,7 +151,6 @@ struct handler_info {
     enum HANDLER_ID id;		// ID Number of the handler
 };
 
-static const int SWITCH_NO_SOUND = 0;	// The number of the "No Sound" switch
 #ifdef LOW_NOISE
 static const int SWITCH_LOW_NOISE = 1;	// The number of the "Low sound" switch
 
@@ -346,11 +345,9 @@ static void generic_ww(
 	    syslog(LOG_ERR, "%s: ERROR: Semaphore failed -- abort ", me->name);
 	    exit(8);
 	}
-#ifdef GPIO
-	if (gpio_status(SWITCH_NO_SOUND) == "0") {
+	if (digitalRead(SILENT_SWITCH) == 0) {
 	    continue;
 	}
-#endif // GPIO
 #ifdef LOW_NOISE
 	if (low_noise_active)
 	    continue;
