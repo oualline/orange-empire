@@ -1,3 +1,4 @@
+#undef LOW_NOISE // Not quite working
 /*
  * Run the signal garden.
  *
@@ -71,7 +72,7 @@ static const int C3_WAIT = 5;	// Wait five seconds between changes
 
 // Wig Wag / Bell wait
 static const int WW_WAIT = 15;	// Longer time for wig wag
-static const int BELL_WAIT = 2;	// Shorter time for bells
+static const int BELL_WAIT = 1;	// Shorter time for bells
 static const time_t AFTER_BELL = 15;	// Sleep after ringing bell
 static const time_t AFTER_WW = 15;	// Sleep after ringing doing wig wag
 
@@ -183,7 +184,7 @@ static void sem_wait_time(sem_t* const sem, const time_t wait)
 {
     struct timespec wait_time;	// Time we are going wait until
 
-    wait_time.tv_sec = time(NULL) + wait;
+    wait_time.tv_sec = time(nullptr) + wait;
     wait_time.tv_nsec = 0;
     sem_timedwait(sem, &wait_time);
 }
@@ -330,7 +331,7 @@ static void* handle_h2(void* me_v) {
 static void generic_ww(
 	struct handler_info* const me, 
 	const RELAY_NAME relay_id, 
-	const int time = WW_WAIT,
+	const int WaitTime = WW_WAIT,
 	const time_t AfterTime = 0)
 {
     static std::mutex ww_lock;	// Lock so only one ww (or bell) at a time
@@ -352,10 +353,15 @@ static void generic_ww(
 	if (low_noise_active)
 	    continue;
 
+#ifdef QQQ
 	if (gpio_status(SWITCH_LOW_NOISE) == "0") {
 	    low_noise_active = true;
-	    push(HANDLE_ID::HANDLE_NOISE);
+	    push(HANDLEr_ID::HANDLER_NOISE);
 	}
+#else // QQQ
+	low_noise_active = true;
+	push(HANDLER_ID::HANDLE_NOISE);
+#endif // QQQ
 #endif // LOW_NOISE
 	if (!ww_lock.try_lock()) {
 	    syslog(LOG_WARNING, "Could run %s.  Locked by someone else", me->name);
@@ -365,7 +371,7 @@ static void generic_ww(
 
 	// Display turn on relay
 	relay(me->name, relay_id, RELAY_STATE::RELAY_ON);
-	sleep(time);
+	sleep(WaitTime);
 	if (AfterTime != 0) {
 	    relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
 	    sleep(AfterTime);
@@ -476,6 +482,10 @@ static void* handle_griswald(void* me_v)
 	    syslog(LOG_ERR, "Griswald: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
+#ifdef LOW_NOISE
+	if (low_noise_active)
+	    continue;
+#endif // LOW_NOISE
 	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_OFF);
 	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_ON);
 	sleep(XING_WAIT);
@@ -609,6 +619,9 @@ static void* handle_noise(void* me_v)
 	relay(me->name, RELAY_NAME::R3_RED, RELAY_STATE::RELAY_ON);
 	relay(me->name, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_OFF);
 	relay(me->name, RELAY_NAME::R3_GREEN, RELAY_STATE::RELAY_OFF);
+
+	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_ON);
+	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_OFF);
 	sleep(WW_WAIT);
 
 	// Train runs from right to left (it just made the track car lights)
@@ -640,9 +653,14 @@ static void* handle_noise(void* me_v)
 	relay(me->name, RELAY_NAME::TS_LEFT,  RELAY_STATE::RELAY_OFF);
 	relay(me->name, RELAY_NAME::TS_RIGHT, RELAY_STATE::RELAY_OFF);
 	
-	low_noise_active = false;
+	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_OFF);
+	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_ON);
 	sleep(NOISE_WAIT);
+
 	relay(me->name, RELAY_NAME::R3_GREEN, RELAY_STATE::RELAY_OFF);
+	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_ON);
+	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_OFF);
+	low_noise_active = false;
 	signal_mode = SIGNAL_NORMAL;
     }
     return (NULL);
