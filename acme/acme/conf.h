@@ -28,7 +28,7 @@ class config {
 	config& operator = (config&&) = delete;
 	~config() = default;
     private:
-	std::string get_config_name(void) {
+	static std::string get_config_name(void) {
 	    if (access(GLOBAL_NAME, W_OK) == 0)
 		return(GLOBAL_NAME);
 
@@ -61,7 +61,7 @@ class config {
 	    h2_arms = tolower(line[0]) == 't';
 	    
 	}
-	void set_config(void)
+	void set_config(void)  const
 	{
 	    std::ofstream config_file(get_config_name());
 
@@ -83,28 +83,28 @@ class config {
 		config_file << "false" << std::endl;
 	}
     public:
-	uint32_t get_arm_time(void) {
+	uint32_t get_arm_time(void) const {
 	    return (arm_time);
 	}
 	void set_arm_time(const uint32_t _arm_time) {
 	    arm_time = _arm_time;
 	    set_config();
 	} 
-	std::string get_demo_name(void) { 
+	std::string get_demo_name(void) const { 
 	    return (demo_name);
 	}
 	void set_demo_name(const std::string& _demo_name) {
 	    demo_name = _demo_name;
 	    set_config();
 	}
-	std::string get_password(void) {
+	std::string get_password(void) const {
 	    return(password);
 	}
-	bool get_h1_arms(void)
+	bool get_h1_arms(void) const
 	{
 	    return (h1_arms);
 	}
-	bool get_h2_arms(void)
+	bool get_h2_arms(void) const
 	{
 	    return (h2_arms);
 	}
