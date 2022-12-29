@@ -29,9 +29,11 @@ bool simulate = false;
 config acme_config;	// The configuraiton
 
 // ### make common
+#if 0
 static int fb_fd;	// Frame buffer fd
 static void* fb_ptr;	// The FB data
 static const ssize_t FB_SIZE = 530432;	// Size of the frame buffer
+#endif // 0
 
 /********************************************************
  * die -- Output a message and die
@@ -109,6 +111,7 @@ static pid_t start_acme_process()
  * Parameters
  * 	image The image to display
  *********************************************************/
+#if 0
 void image(const char* const image)
 {
     if (verbose)
@@ -129,12 +132,19 @@ void image(const char* const image)
 
     close(in_fd);
 }
+#endif // 0
 
 /********************************************************
  * main_loop -- process everything for the outer loop
  ********************************************************/
 static void main_loop()
 {
+#if 1
+    while (true) {
+	pid_t acme_pid = start_acme_process();
+	waitpid(acme_pid, nullptr, 0);
+    }
+#else // 1
     while (true)
     {
 	/*
@@ -192,6 +202,7 @@ static void main_loop()
 	}
 	tv_off();
     }
+#endif // 1
 }
 
 /********************************************************
@@ -231,6 +242,7 @@ int main(int argc, char* argv[])
 
     setup_gpio();
 
+#if 0	// We do not use the frame buffer any more
     fb_fd = open("/dev/fb0", O_RDWR);	// Open the frame buffer
     if (fb_fd < 0)
 	die("Could not open /dev/fb0");
@@ -244,6 +256,7 @@ int main(int argc, char* argv[])
 	die("Unable to mmap frame buffer");
     
     tv_off();
+#endif // 0
     signal(SIGTERM, byebye);
 
     main_loop();

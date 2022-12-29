@@ -15,8 +15,10 @@
  */
 #define SIGNAL_GARDEN	/* Use signal garden relays */
 
+#ifdef RELAY_GARDEN
 extern class Saint Saint1;	// First saint relay
 extern class Saint Saint2;	// Second saint relay
+#endif // RELAY_GARDEN
 
 /**
  *  On/off state

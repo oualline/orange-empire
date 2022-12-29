@@ -86,20 +86,30 @@ int main(int argc, char* argv[])
 	    break;
 	switch (opt) {
 	    case 's':
+#ifdef RELAY_ACME
+		    OrigRelay::Simulate = true;
+#endif // RELAY_ACME
+#ifdef RELAY_GARDEN
 		if (strchr(optarg, 'o') != nullptr)
 		    OrigRelay::Simulate = true;
 		if (strchr(optarg, '1') != nullptr)
 		    Saint1.Simulate = true;
 		if (strchr(optarg, '2') != nullptr)
 		    Saint2.Simulate = true;
+#endif // RELAY_GARDEN
 		break;
 	    case 'v':
+#ifdef RELAY_ACME
+		OrigRelay::Verbose = true;
+#endif // RELAY_ACME
+#ifdef RELAY_GARDEN
 		if (strchr(optarg, 'o') != nullptr)
 		    OrigRelay::Verbose = true;
 		if (strchr(optarg, '1') != nullptr)
 		    Saint1.Verbose = true;
 		if (strchr(optarg, '2') != nullptr)
 		    Saint2.Verbose = true;
+#endif // RELAY_GARDEN
 		break;
 	    default: /* '?' */
 		std::cerr << "Usage: " << argv[0] << "[-s<o12>] [-v<o12>] " << std::endl;
@@ -109,8 +119,10 @@ int main(int argc, char* argv[])
     openlog("relay_test", LOG_PERROR, LOG_USER);
 
     OrigRelay::RelaySetup();
-    Saint1.Init();
-    Saint2.Init();
+#ifdef RELAY_GARDEN
+    Saint1.Init;
+    Saint2.Init;
+#endif // RELAY_GARDEN
 
     while (1) {
 	std::cout << "Cmd: " << std::flush;

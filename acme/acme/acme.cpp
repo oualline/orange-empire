@@ -275,6 +275,7 @@ static void diagnostic(void)
  ********************************************************/
 static pid_t start_demo_process()
 {
+#if 0
     // Fork off the demo
     pid_t my_pid = fork();
     if (my_pid != 0)
@@ -319,6 +320,8 @@ static pid_t start_demo_process()
 	default:
 	    die("Impossible demo type");
     }
+#endif // 0
+    return (123);
 }
 
 /********************************************************
@@ -586,8 +589,9 @@ static void volume(void)
  *
  * @param demo_pid The pid of the demo
  */
-static void stop_demo(const pid_t demo_pid)
+static void stop_demo(const pid_t /*demo_pid*/)
 {
+#if 0
     std::cout << "Waiting for demonstration to finish\r" << std::endl;
 
     if (kill(demo_pid, SIGTERM) != 0)
@@ -597,6 +601,7 @@ static void stop_demo(const pid_t demo_pid)
 	die("waitpid returned error");
 
     std::cout << "Demonstration complete\r" << std::endl;
+#endif // 0
 }
 /**
  * Handle terminal input
@@ -635,7 +640,7 @@ static void process_terminal(void)
 	std::cout << "A -- configure arm motor time (expert)\r" << std::endl;
 	std::cout << "Command: ";
 
-	char ch = get_char(NO_TIMEOUT);
+	ch = get_char(NO_TIMEOUT);
 	std::cout << '\r' << std::endl;
 
 	if ((ch == 'x') || (ch == 'X'))
