@@ -1,4 +1,4 @@
-#undef LOW_NOISE // Not quite working
+#define LOW_NOISE // Not quite working
 /*
  * Run the signal garden.
  *
@@ -78,7 +78,7 @@ static const time_t AFTER_WW = 15;	// Sleep after ringing doing wig wag
 
 
 // Noise reduction wait
-static const int NOISE_WAIT = 7;	// 10 seconds each noise reduction step
+static const int NOISE_WAIT = 5;	// 10 seconds each noise reduction step
 
 
 typedef void *(*thread_function) (void *);
@@ -102,8 +102,6 @@ enum class HANDLER_ID {
     HANDLE_ROUND,	// Big round signal
     HANDLE_CAR,		// Track car indicator
 
-
-    HANDLE_NOISE,	// Noise supression function
     HANDLE_LAST		// Last handler (not a real item)
 };
 // Names of the buttons listed above (must stay sinked).
@@ -153,9 +151,12 @@ struct handler_info {
 };
 
 #ifdef LOW_NOISE
-static const int SWITCH_LOW_NOISE = 1;	// The number of the "Low sound" switch
+static const int SWITCH_LOW_NOISE = 27;	// The number of the "Low sound" switch
 
-static volatile bool low_noise_active = false;	// Are we in the low noise routine
+static volatile bool LowNoiseActive = false;	// Are we in the low noise routine
+
+static void LowNoiseStart();		// Start the low noise stuff
+static void LowNoiseStop();		// Stop the low noise stuff
 #endif // LOW_NOISE
 
 // Are the signals under control of the low noise function
@@ -198,7 +199,6 @@ static void* handle_bell(void* const me_v);
 static void* handle_arm(void* const me_v);
 static void* handle_griswald(void* const me_v);
 static void* handle_round(void* const me_v);
-static void* handle_noise(void* const me_v);
 /*
  * Array containing all the signal handlers 
  */
@@ -254,12 +254,7 @@ static struct handler_info handler_array[] = {
 	"car",
 	HANDLER_ID::HANDLE_CAR
     }, {
-	handle_noise,		// 10
-	{{0}},
-	"noise",
-	HANDLER_ID::HANDLE_NOISE
-    }, {
-	NULL,			// 11
+	NULL,			// 10
 	{{0}},
 	"End Of List",
 	HANDLER_ID::HANDLE_LAST
@@ -350,18 +345,13 @@ static void generic_ww(
 	    continue;
 	}
 #ifdef LOW_NOISE
-	if (low_noise_active)
+	if (LowNoiseActive)
 	    continue;
 
-#ifdef QQQ
-	if (gpio_status(SWITCH_LOW_NOISE) == "0") {
-	    low_noise_active = true;
-	    push(HANDLEr_ID::HANDLER_NOISE);
+	if (digitalRead(SWITCH_LOW_NOISE) != 0) {
+	    LowNoiseActive = true;
+	    LowNoiseStart();
 	}
-#else // QQQ
-	low_noise_active = true;
-	push(HANDLER_ID::HANDLE_NOISE);
-#endif // QQQ
 #endif // LOW_NOISE
 	if (!ww_lock.try_lock()) {
 	    syslog(LOG_WARNING, "Could run %s.  Locked by someone else", me->name);
@@ -372,10 +362,14 @@ static void generic_ww(
 	// Display turn on relay
 	relay(me->name, relay_id, RELAY_STATE::RELAY_ON);
 	sleep(WaitTime);
-	if (AfterTime != 0) {
-	    relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
+	relay(me->name, relay_id, RELAY_STATE::RELAY_OFF);
+	if ((AfterTime != 0) && (!LowNoiseActive)) {
 	    sleep(AfterTime);
 	}
+#ifdef LOW_NOISE
+	if (LowNoiseActive)
+	    LowNoiseStop();
+#endif // LOW_NOISE
 	ww_lock.unlock();
     }
 }
@@ -483,7 +477,7 @@ static void* handle_griswald(void* me_v)
 	    exit(8);
 	}
 #ifdef LOW_NOISE
-	if (low_noise_active)
+	if (LowNoiseActive)
 	    continue;
 #endif // LOW_NOISE
 	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_OFF);
@@ -579,91 +573,85 @@ static void* handle_car(void* me_v)
     }
     return (NULL);
 }
-#ifndef LOW_NOISE
-static void* handle_noise(void* /*me_v*/) 
-{
-    return (nullptr);
-}
-#else // LOW_NOISE
-/*
- * handle_noise -- Handle the noise reduction function
- *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
- */
-static void* handle_noise(void* me_v) 
-{
-    // Pointer to the information for the
-    struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
-    
-    while (true) {
-	sem_clear(&me->sem);
-	
-	// Do not reset the signals while waiting 
-	// They can in use by other functions.
-
-	if (sem_wait(&me->sem) != 0) {
-	    if (errno == EAGAIN)
-		continue;
-	    syslog(LOG_ERR, "car: ERROR: Semaphore failed -- abort ");
-	    exit(8);
-	}
-
 #ifdef LOW_NOISE
-	signal_mode = SIGNAL_LOW_NOISE;
-#endif // LOW_NOISE
-	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_ON);
+/*
+ * LowNoiseStart -- Start low noise mode
+ */
+static void LowNoiseStart() 
+{
+    signal_mode = SIGNAL_LOW_NOISE;
+    static const char* const NAME = "LowNoiseStart";	// Our name
 
-	relay(me->name, RELAY_NAME::R3_RED, RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::R3_GREEN, RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::WHITE,     RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::DOTS,      RELAY_STATE::RELAY_ON);
 
-	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_OFF);
-	sleep(WW_WAIT);
+    relay(NAME, RELAY_NAME::TS_LEFT,   RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::TS_RIGHT,  RELAY_STATE::RELAY_ON);
 
-	// Train runs from right to left (it just made the track car lights)
-	relay(me->name, RELAY_NAME::DOTS, RELAY_STATE::RELAY_OFF);
-	sleep(NOISE_WAIT);
+    relay(NAME, RELAY_NAME::R3_RED,    RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::R3_GREEN,  RELAY_STATE::RELAY_ON);
 
-	// Train is now as the left semaphore
-	relay(me->name, RELAY_NAME::DOTS,    RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_OFF);
-	sleep(NOISE_WAIT);
+    relay(NAME, RELAY_NAME::GRISWALD,  RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::G_LIGHTS,  RELAY_STATE::RELAY_OFF);
+}
+/*
+ * LowNoiseStop -- move the signals for low noise
+ */
+static void LowNoiseStop() 
+{
+    static const char* const NAME = "LowNoiseStop";	// Our name
 
-	// Car is at the right semaphore
-	relay(me->name, RELAY_NAME::TS_LEFT,  RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::TS_RIGHT, RELAY_STATE::RELAY_OFF);
-	sleep(NOISE_WAIT);
+    // At white light, turn it off
+    relay(NAME, RELAY_NAME::WHITE, RELAY_STATE::RELAY_OFF);
+    sleep(NOISE_WAIT);
 
-	// Car is clear of the car indicators, now just past the yellow light
-	relay(me->name, RELAY_NAME::TS_RIGHT,  RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::R3_RED,    RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_ON);
-	sleep(NOISE_WAIT);
+    // Train runs from right to left (it just made the track car lights)
+    relay(NAME, RELAY_NAME::WHITE, RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::DOTS,  RELAY_STATE::RELAY_OFF);
+    sleep(NOISE_WAIT);
 
-	// We just cleared the last section of trake.  Green light
-	relay(me->name, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::R3_GREEN, RELAY_STATE::RELAY_ON);
+    // Train is now as the right semaphore
+    relay(NAME, RELAY_NAME::DOTS,     RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::TS_RIGHT, RELAY_STATE::RELAY_OFF);
+    sleep(NOISE_WAIT);
 
-	// The track car indicators go back to demo mode
-	relay(me->name, RELAY_NAME::DOTS,     RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::TS_LEFT,  RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::TS_RIGHT, RELAY_STATE::RELAY_OFF);
-	
-	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_ON);
-	sleep(NOISE_WAIT);
+    // Car is at the left semaphore
+    relay(NAME, RELAY_NAME::TS_RIGHT,  RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_OFF);
+    sleep(NOISE_WAIT);
 
-	relay(me->name, RELAY_NAME::R3_GREEN, RELAY_STATE::RELAY_OFF);
-	relay(me->name, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_ON);
-	relay(me->name, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_OFF);
-	low_noise_active = false;
-	signal_mode = SIGNAL_NORMAL;
-    }
-    return (NULL);
+    // Car is clear of the car indicators, now at big 3 color
+    relay(NAME, RELAY_NAME::TS_LEFT,   RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::R3_RED,    RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::R3_GREEN,  RELAY_STATE::RELAY_OFF);
+    sleep(NOISE_WAIT);
+
+
+    // One Past big three color 
+    // Past big three color / at griswold
+    relay(NAME, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::R3_RED,    RELAY_STATE::RELAY_OFF);
+
+    relay(NAME, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_ON);
+    sleep(NOISE_WAIT);
+
+    // Past griswold (everybody to return to demo mode)
+    relay(NAME, RELAY_NAME::WHITE,     RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::DOTS,      RELAY_STATE::RELAY_OFF);
+
+    relay(NAME, RELAY_NAME::TS_LEFT,   RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::TS_RIGHT,  RELAY_STATE::RELAY_OFF);
+
+    relay(NAME, RELAY_NAME::R3_RED,    RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_OFF);
+    relay(NAME, RELAY_NAME::R3_GREEN,  RELAY_STATE::RELAY_OFF);
+
+    relay(NAME, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_ON);
+    relay(NAME, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_OFF);
+    LowNoiseActive = false;
+    signal_mode = SIGNAL_NORMAL;
 }
 #endif // LOW_NOISE
 /**
@@ -1261,6 +1249,9 @@ int main(int argc, char *argv[])
 	}
 	wiringPiSetup();	// Setup the GPI
 	pinMode(SILENT_SWITCH, INPUT);
+#ifdef LOW_NOISE
+	pinMode(SWITCH_LOW_NOISE, INPUT);
+#endif // LOW_NOISE
 
 	// Open up the syslog system
 	openlog("garden", stdout_log ? LOG_PERROR : 0, LOG_USER); 
