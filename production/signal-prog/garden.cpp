@@ -1249,8 +1249,10 @@ int main(int argc, char *argv[])
 	}
 	wiringPiSetup();	// Setup the GPI
 	pinMode(SILENT_SWITCH, INPUT);
+	pullUpDnControl(SWITCH_LOW_NOISE, PUD_DOWN) ;
 #ifdef LOW_NOISE
 	pinMode(SWITCH_LOW_NOISE, INPUT);
+	pullUpDnControl(SWITCH_LOW_NOISE, PUD_UP) ;
 #endif // LOW_NOISE
 
 	// Open up the syslog system
