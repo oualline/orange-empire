@@ -540,9 +540,9 @@ static void arm_time(void)
 	    return;
 	}
     }
-    // The arm time as integer
+    // The arm time as initeger
     uint32_t arm_time = atol(arm_time_str.c_str());
-    if ((arm_time <= 0) || (arm_time > 200)) {
+    if (arm_time > 200) {
 	std::cout << "Number exceeds limit -- time unchanged\r" << std::endl;
 	return;
     }

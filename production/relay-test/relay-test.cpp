@@ -116,12 +116,11 @@ int main(int argc, char* argv[])
 		exit(EXIT_FAILURE);
 	}
     }
-    openlog("relay_test", LOG_PERROR, LOG_USER);
 
     OrigRelay::RelaySetup();
 #ifdef RELAY_GARDEN
-    Saint1.Init;
-    Saint2.Init;
+    Saint1.Init(1);
+    Saint2.Init(0);
 #endif // RELAY_GARDEN
 
     while (1) {

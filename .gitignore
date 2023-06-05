@@ -1,0 +1,12 @@
+*.d
+*.o
+diag/input_test/input_test
+diag/power_test/p_test
+diag/power_test/s_test
+production/keep/keep_running
+production/power/power
+production/relay-test/relay-test
+production/signal-prog/button_avr
+production/signal-prog/button_test
+production/signal-prog/button_type
+production/signal-prog/garden

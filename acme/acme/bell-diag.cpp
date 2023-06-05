@@ -101,7 +101,7 @@ int main()
 	std::cout << "Cmd: ";
 	std::getline(std::cin, cmd);
 
-	if (cmd.length() <= 0) {
+	if (cmd.length() == 0) {
 	    ding(the_head);
 	    continue;
 	}

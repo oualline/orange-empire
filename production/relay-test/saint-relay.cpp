@@ -11,9 +11,34 @@
  * Initialize the relay controller.
  * Turn everything off.
  */
-void Saint::Init()
+void Saint::Init(const unsigned int index)
 {
-    FtdiInterface.Init();
+    if (Simulate)
+	return;
+
+    if ((ftdi = ftdi_new()) == 0)
+    {
+	std::cout << "ftdi_new failed" << std::endl;
+	exit(8);
+    }
+
+    // These are the vender and product numbers of the device
+    int result = ftdi_usb_open_desc_index(ftdi, 0x0403, 0x6001, nullptr, nullptr, index);
+
+    if (result != 0)
+    {
+	std::cerr << "Error: Unable to open ftdi device: " << result << 
+	    "(" << ftdi_get_error_string(ftdi) << std::endl;
+	exit(8);
+    }
+    ftdi_set_bitmode(ftdi, 0xFF, BITMODE_BITBANG);
+
+    // Start with everything off
+    RelayBits = 0;
+    result = ftdi_write_data(ftdi, &RelayBits, 1);
+    if (result != 1) {
+	throw(RelayError("ERROR: Unable to write to relay device"));
+    }
 }
 
 /**
@@ -34,72 +59,18 @@ void Saint::SetRelay(const char* const ThreadName, const unsigned int Relay, con
 	return;
     switch (What) {
 	case RELAY_STATE::RELAY_ON:
-	    FtdiInterface.RelayBits |= (1 << (Relay-1));
+	    RelayBits |= (1 << (Relay-1));
 	    break;
 	case RELAY_STATE::RELAY_OFF:
-	    FtdiInterface.RelayBits &= ~(1 << (Relay-1));
+	    RelayBits &= ~(1 << (Relay-1));
 	    break;
 	default:
 	    std::cerr << "ERROR: Impossible on/off value" << std::endl;
 	    exit(8);
     }
-    FtdiInterface.WriteRelayBits();
-}
-
-void Ftdi::Init()
-{
-    // Start with everything off
-    RelayBits = 0;
-    OpenDevice();
-}
-void Ftdi::OpenDevice()
-{
-    if (Simulate)
-	return;
-
-    if ((ftdi = ftdi_new()) == 0)
-    {
-	std::cout << "ftdi_new failed" << std::endl;
-	exit(8);
-    }
-
-    // These are the vender and product numbers of the device
-    int result = ftdi_usb_open_desc_index(ftdi, 0x0403, 0x6001, nullptr, nullptr, Index);
-
-    if (result != 0)
-    {
-	std::cerr << "Error: Unable to open ftdi device: " << result << 
-	    "(" << ftdi_get_error_string(ftdi) << std::endl;
-	exit(8);
-    }
-    ftdi_set_bitmode(ftdi, 0xFF, BITMODE_BITBANG);
-
-    result = ftdi_write_data(ftdi, &RelayBits, 1);
+    // Write data get result
+    ssize_t result = ftdi_write_data(ftdi, &RelayBits, 1);
     if (result != 1) {
 	throw(RelayError("ERROR: Unable to write to relay device"));
     }
-}
-
-void Ftdi::CloseDevice()
-{
-    if (ftdi != nullptr) {
-	ftdi_free(ftdi);
-	ftdi = nullptr;
-    }
-}
-
-void Ftdi::WriteRelayBits()
-{
-    static const unsigned int MAX_TRIES = 3;	// Try to get interface to work
-
-    for (unsigned int Try = 0; Try < MAX_TRIES; ++Try) {
-	// Write data get result
-	ssize_t result = ftdi_write_data(ftdi, &RelayBits, 1);
-	if (result == 1) 
-	    return;
-	sleep(3);
-	CloseDevice();
-	OpenDevice();
-    }
-    throw(RelayError("ERROR: Unable to write to relay device"));
 }

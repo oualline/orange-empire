@@ -68,15 +68,11 @@ static char read_ch(void)
 	    { relay_fd, POLLIN, 0}
     };
     struct timespec timeout = {1, 500000000};	// Timeout is 1/2 second
-    if (ppoll(poll_in, 1, &timeout, NULL) <= 0) {
-	syslog(LOG_ERR, "RelayErrror: Timeout when reading result");
+    if (ppoll(poll_in, 1, &timeout, NULL) <= 0)
 	throw(RelayError("Timeout"));
-    }
 
-    if (read(relay_fd, &ch, 1) != 1) {
-	syslog(LOG_ERR, "RelayErrror: Read failed. Errno=%d", errno);
+    if (read(relay_fd, &ch, 1) != 1) 
 	throw(RelayError("Read error"));
-    }
     return (ch);
 }
 /*
@@ -90,10 +86,8 @@ static void RawRelay_send(const std::string& cmd)
 {
     std::string full_cmd = cmd + "\r";	// The complete command to send 
     if (write(relay_fd, full_cmd.c_str(), full_cmd.length()) != 
-	    static_cast<ssize_t>(full_cmd.length())) {
-	syslog(LOG_ERR, "RelayError: Write result in errno %d", errno);
+	    static_cast<ssize_t>(full_cmd.length()))
 	throw(RelayError("Unable to write to device"));
-    }
 
 #ifdef RELAY_DEBUG
     std::cout << "RELAY OUT: " << cmd << std::endl;
@@ -101,22 +95,16 @@ static void RawRelay_send(const std::string& cmd)
     for (unsigned int i = 0; i < cmd.length(); ++i) {
 	char ch = read_ch();	// Character that's part of the response
 
-	if (ch != cmd.at(i)) {
-	    syslog(LOG_ERR, "RelayError Echo expected %x got %x", cmd.at(i), ch);
+	if (ch != cmd.at(i)) 
 	    throw(RelayError("Echo error"));
-	}
     }
     char ch = read_ch();
-    if (ch != '\n')  {
-	syslog(LOG_ERR, "RelayError Echo expected <linefeed> got %x", ch);
+    if (ch != '\n') 
 	throw(RelayError("Echo linefeed error"));
-    }
 
     ch = read_ch();
-    if (ch != '\r') {
-	syslog(LOG_ERR, "RelayError Echo expected <return> got %x", ch);
+    if (ch != '\r') 
 	throw(RelayError("Echo return error"));
-    }
 }
 /**
  * Do a relay command directly to the device
@@ -135,10 +123,8 @@ static void RawRelay(const std::string& cmd)
 
     // Get the character that's a response (should be prompt)
     char ch = read_ch();
-    if (ch != '>') {
-	syslog(LOG_ERR, "RelayError Prompt expected '>' got %x", ch);
+    if (ch != '>')
 	throw(RelayError("Prompt response error"));
-    }
     relay_unlock();
 }
 /*
@@ -161,15 +147,11 @@ static std::string RawRelay_response(const std::string& cmd)
 	// Check for end dance
 	if (ch == '\n') {
 	    ch = read_ch();
-	    if (ch != '\r') {
-		syslog(LOG_ERR, "RelayError Expected <return> got %x", ch);
+	    if (ch != '\r')
 		throw(RelayError("Line feed response error"));
-	    }
 	    ch = read_ch();
-	    if (ch != '>') {
-		syslog(LOG_ERR, "RelayError Expected '>' got %x", ch);
+	    if (ch != '>')
 		throw(RelayError("Prompt response error"));
-	    }
 	    relay_unlock();
 #ifdef RELAY_DEBUG
 	    std::cout << "RELAY RES: " << result << std::endl;
@@ -326,8 +308,8 @@ void Relay(
 	const enum RELAY_STATE state	// The state of the relay
 ) {
     if (Verbose) {
-	syslog(LOG_INFO, "THREAD: %s RELAY %s: STATE: %s",
-	    ThreadName, RelayInfo[RelayNumber].name,
+	syslog(LOG_INFO, "THREAD: %s RELAY %d: STATE: %s",
+	    ThreadName, RelayNumber,
 	    (state == RELAY_STATE::RELAY_ON ? "On" : "Off"));
     }
     std::ostringstream cmd;	// Command to execute

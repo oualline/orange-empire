@@ -6,13 +6,12 @@ apt-get -qq -y install vim i2c-tools libusb-1.0-0-dev wiringpi mpg321 fbi screen
 find /etc/lirc -type f
 mkdir -p /etc/lirc
 cp lirc_options.conf /etc/lirc/lirc_options.conf 
-#cp ge.lircd.conf mp3.lircd.conf /etc/lirc/lircd.conf.d
-cp /mnt/usb/orange/home/pi/ir/new-conf/*.conf /etc/lirc/lircd.conf.d
+cp ge.lircd.conf mp3.lircd.conf /etc/lirc/lircd.conf.d
 rm -f /etc/lirc/lircd.conf.d/devinput*conf
 cat >>/boot/config.txt <<EOF
 dtoverlay=gpio-ir,gpio_in_pin=18
 EOF
-#cp /etc/lirc/lircd.conf.dist /etc/lirc/lircd.conf
+cp /etc/lirc/lircd.conf.dist /etc/lirc/lircd.conf
 
 sed -i -e 's/autologin pi/autologin garden/' /etc/systemd/system/autologin@.service
 systemctl set-default multi-user.target

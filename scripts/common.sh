@@ -16,7 +16,7 @@ fi
 # Required for the old input controller
 #cp ./root/etc/udev/rules.d/99-garden.rules /etc/udev/rules.d/
 
-time apt-get -qq update;time apt-get -qq -y upgrade;apt-get -qq -y install vim git
+time apt-get -qq update;time apt-get -qq -y upgrade;apt-get -qq -y install vim 
 update-rc.d ssh enable
 
 addgroup --gid 1004 garden
@@ -39,8 +39,3 @@ bash ./password.sh
 for dir in date docent garden pi reboot ; do
     chown -R ${dir}:${dir} /home/$dir
 done
-su -c "(cd /home/pi/orange; git clone -q /mnt/usb/git2 programs)" pi
-grep EDITOR /home/pi/.bashrc
-if [ $? != 0 ]; then
-    echo "export EDITOR=/usr/bin/vim" >>/home/pi/.bashrc
-fi
