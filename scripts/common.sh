@@ -38,4 +38,4 @@ bash ./password.sh
 for dir in date docent garden pi reboot ; do
     chown -R ${dir}:${dir} /home/$dir
 done
-su -c "(cd /home/pi/orange; git clone -q /mnt/usb/git2 programs)" pi
+su -c "(cd /home/pi/orange; git clone -q /mnt/usb/git programs)" pi
