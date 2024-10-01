@@ -16,7 +16,11 @@ fi
 # Required for the old input controller
 #cp ./root/etc/udev/rules.d/99-garden.rules /etc/udev/rules.d/
 
-time apt-get -qq update;time apt-get -qq -y upgrade;apt-get -qq -y install vim 
+export DEBIAN_FRONTEND=noninteractive
+
+time apt-get -qq    -o=Dpkg::Use-Pty=0 update;
+time apt-get -qq -y -o=Dpkg::Use-Pty=0 upgrade;
+     apt-get -qq -y -o=Dpkg::Use-Pty=0 install vim 
 update-rc.d ssh enable
 
 addgroup --gid 1004 garden

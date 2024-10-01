@@ -1,8 +1,5 @@
 #ifndef __RELAY__H__
 #define __RELAY__H__
-#ifndef RELAY_ACME
-#include "saint-relay.h"
-#endif // RELAY_ACME
 
 /*
  * This program is used in three different projects with their own
@@ -15,8 +12,6 @@
  */
 
 #ifdef RELAY_GARDEN
-extern class Saint Saint1;	// First saint relay
-extern class Saint Saint2;	// Second saint relay
 #endif // RELAY_GARDEN
 
 /**
@@ -29,12 +24,17 @@ extern class Saint Saint2;	// Second saint relay
 enum class RELAY_STATE {RELAY_OFF, RELAY_ON};
 enum class RELAY_NAME;
 
-#include "orig-relay.h"
-#ifndef RELAY_ACME
-#include "saint-relay.h"
-extern Saint Saint1;
-extern Saint Saint2;
+#ifdef RELAY_ACME
+#include "gpio-relay.h"
 #endif // RELAY_ACME
+
+#ifdef RELAY_GARDEN
+#include "saint-relay.h"
+#include "orig-relay.h"
+extern class Saint Saint1;	// First saint relay
+extern class Saint Saint2;	// Second saint relay
+#endif // RELAY_GARDEN
+
 
 /**
  * Except thrown when an error occurs
@@ -57,9 +57,11 @@ class RelayError: public std::exception {
 	}
 };
 
-#define ORIG(x) [](auto ThreadName, auto state)->void {OrigRelay::Relay(ThreadName,  x, state);}
+#define GPIO(x)   [](auto ThreadName, auto state)->void {GpioRelay::Relay(ThreadName,x, state);}
+#define ORIG(x)   [](auto ThreadName, auto state)->void {OrigRelay::Relay(ThreadName,x, state);}
 #define SAINT1(x) [](auto ThreadName, auto state)->void {Saint1.SetRelay(ThreadName, x, state);}
 #define SAINT2(x) [](auto ThreadName, auto state)->void {Saint2.SetRelay(ThreadName, x, state);}
+
 #ifdef RELAY_GARDEN
 /* Cute trick to generate relay data in a variety of different ways */
 #define RELAY_LIST 	                                                           \
@@ -100,29 +102,56 @@ class RelayError: public std::exception {
     
 #endif // RELAY_GARDEN
 
+/*
+ * ACME Relay mapping
+ *
+ * SSR Solid state relay number (Dir=directional relay)
+ * GPIO Gpio pin as marked on hat
+ * BCM Broadcom ping as required by Wiring PI
+ * Header Acme header number / Mot=motor relay
+ * Usage  What it's used for
+ *
+ * SSR	GPIO	BCM	Header	Usage
+ * S11	io26	25	Mot 	H1/m
+ * S12	io12	26	Fold	H1/4
+ * S13	io13	23	Green	H1/6
+ * S14	io21	29	Bell	H1/7
+ * S15	io27	2	Yellow	H1/8
+ * S16	io22	3	Red	H1/9
+ * Dir	io17	0 	Dir	H1/d
+ *
+ * S21	io11	14	Red	H2/9
+ * S22	io6	22	Yellow	H2/8
+ * S23	io5	21	Bell	H2/7
+ * S24	io25	6	Green	H2/6
+ * S25	io24	5	Fold	H2/4
+ * S26	io19	24	Motor
+ * Dir	io25	6	Direction
+ *
+ * Lights on board
+ *  V  0  x  x  x  14 b  b (14=blue)
+ *  V  B  B  5  6  21 22 x
+ *  R  4  3  x  x  26 x  24
+ *  R  B  B  x  2  29 23 25
+ */
 #ifdef RELAY_ACME
-#define RELAY_LIST 	                                                                      \
-    D(H1_MOTOR_POWER, "a) H1: Motor Power", 'a', ORIG(0)),      /* [0] H1: Arm Motor Power */ \
-    D(H1_MOTOR_DIR,   "b) H1: Motor Dir.",  'b', ORIG(1)),      /* [1] H1: Motor Power     */ \
-    D(H1_FOLD,        "c) H1: Fold",        'c', ORIG(2)),	/* [2] H1: Fold            */ \
-										              \
-    D(H1_GREEN,       "d) H1: Green",       'd', ORIG(3)),	/* [3] H1: Green           */ \
-    D(DEAD_4,         "e) *Dead*",          'e', ORIG(4)),	/* [4] Was --H1: Bell -- Now dead */ \
-                                                                                              \
-    D(H1_YELLOW,      "f) H1: Yellow",      'f', ORIG(5)),	/* [5] H1: Yellow          */ \
-    D(H1_RED,         "g) H1: Red",         'g', ORIG(6)),	/* [6] H1: Red             */ \
-                                                                                              \
-    D(H1_BELL,        "h) H1: Bell",        'h', ORIG(7)),	/* [7] H1 BELL             */ \
-    D(H2_BELL,        "i: H2: Bell",        'i', ORIG(8)),	/* [8] H2: Bell            */ \
-                                                                                              \
-    D(H2_RED,         "j: H2: Red",         'j', ORIG(9)),	/* [9] H2: Red             */ \
-    D(H2_YELLOW,      "k: H2: Yellow",      'k', ORIG(10)),	/* [10] H2: Yellow         */ \
-    D(DEAD_11,        "l: DEAD 11",         'l', ORIG(11)),	/* [11] Was bell, now dead */ \
-    D(H2_GREEN,       "m: H2: Green",       'm', ORIG(12)),	/* [12] H2: Green          */ \
-										              \
-    D(H2_FOLD,        "n: H2: Fold",        'n', ORIG(13)),	/* [13] H2: Fold           */ \
-    D(H2_MOTOR_DIR,   "o: H2: Motor Dir.",  'o', ORIG(14)),     /* [14] H2: Motor Power    */ \
-    D(H2_MOTOR_POWER, "p: H2: Motor Power", 'p', ORIG(15)),     /* [15] H2: Arm Motor Power */
+#define RELAY_LIST 	                                                                  \
+    D(H1_MOTOR_POWER, "m) H1: Motor Power", 'm', GPIO(25)),    /* H1/m Motor Power     */ \
+    D(H1_MOTOR_DIR,   "d) H1: Motor Dir.",  'd', GPIO(0)),     /* H1/d Motor Direction */ \
+    D(H1_FOLD,        "f) H1: Fold",        'f', GPIO(26)),    /* H1/4: Fold           */ \
+    D(H1_GREEN,       "g) H1: Green",       'g', GPIO(23)),    /* H1/6: Green          */ \
+    D(H1_YELLOW,      "y) H1: Yellow",      'y', GPIO(2)),     /* H1/8: Yellow         */ \
+    D(H1_RED,         "r) H1: Red",         'r', GPIO(3)),     /* H1/9: Red            */ \
+    D(H1_BELL,        "b) H1: Bell",        'b', GPIO(29)),    /* H1/7: Bell           */ \
+								     	                  \
+                                                                                          \
+    D(H2_MOTOR_POWER, "M) H2: Motor Power", 'M', GPIO(24)),     /* H2/d: Motor Power   */ \
+    D(H2_MOTOR_DIR,   "D) H2: Motor Dir.",  'D', GPIO(6)),      /* H2/m: Motor Dir     */ \
+    D(H2_FOLD,        "F) H2: Fold",        'F', GPIO(5)),	/* H2/4: Fold          */ \
+    D(H2_GREEN,       "G) H2: Green",       'G', GPIO(6)),	/* H2/6: Green         */ \
+    D(H2_YELLOW,      "Y) H2: Yellow",      'Y', GPIO(22)),	/* H2/9: Yellow        */ \
+    D(H2_RED,         "R) H2: Red",         'R', GPIO(14)),	/* H2/8: Red           */ \
+    D(H2_BELL,        "B) H2: Bell",        'B', GPIO(21)),	/* H2/7: Bell          */ 
 
 #define LAST_RELAY H2_MOTOR_POWER
 

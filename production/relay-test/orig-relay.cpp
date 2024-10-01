@@ -171,10 +171,6 @@ static std::string RawRelay_response(const std::string& cmd)
 void RelayReset(void)
 {
     RawRelay("reset");// Get the version of the relay board
-
-    // Sets all the GPIO pins into the read state
-    for (int i = 0; i < 10; ++i) 
-	GpioStatus(i);
 }
 
 /**
@@ -268,26 +264,6 @@ std::string RelayStatus(const unsigned int RelayNumber)
     std::ostringstream cmd;
 
     cmd << "relay read " << std::hex << std::uppercase << RelayNumber << std::dec;
-
-    // Send command, get result
-    std::string result = RawRelay_response(cmd.str());
-    return (result);
-}
-/*
- * Display the status of a given gpio
- *
- * @param gpio_number Number of the GPIO to read
- *
- * @returns The status string
- */
-std::string GpioStatus(const int gpio_number)
-{
-    if (Simulate)
-	return("1");
-    // The command we are using
-    std::ostringstream cmd;
-
-    cmd << "gpio read " << gpio_number;
 
     // Send command, get result
     std::string result = RawRelay_response(cmd.str());

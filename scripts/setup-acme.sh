@@ -2,7 +2,7 @@
 
 mkdir -p /etc/rc_keymaps
 cp car.mp3.toml /etc/rc_keymaps 
-apt-get -qq -y install vim i2c-tools libusb-1.0-0-dev wiringpi mpg321 fbi screen rsync ir-keytable lirc
+apt-get -qq -y -o=Dpkg::Use-Pty=0 install vim i2c-tools libusb-1.0-0-dev wiringpi mpg321 fbi screen rsync ir-keytable lirc
 find /etc/lirc -type f
 mkdir -p /etc/lirc
 cp lirc_options.conf /etc/lirc/lirc_options.conf 

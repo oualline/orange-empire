@@ -1,8 +1,8 @@
 bash common.sh
 
-apt-get -qq -y install vim i2c-tools libusb-1.0-0-dev wiringpi screen rsync libftdi1-dev
+apt-get -qq -y -o=Dpkg::Use-Pty=0 install vim i2c-tools libusb-1.0-0-dev wiringpi screen rsync libftdi1-dev
 # removed insserv 
-apt-get -qq -y autoremove
+apt-get -qq -y -o=Dpkg::Use-Pty=0 autoremove
 
 
 # Now taken care of by the systemd module below
