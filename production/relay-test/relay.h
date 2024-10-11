@@ -120,7 +120,7 @@ class RelayError: public std::exception {
  * S16	io22	3	Red	H1/9
  * Dir	io17	0 	Dir	H1/d
  *
- * S21	io11	14	Red	H2/9
+ * S21	io16	27	Red	H2/9
  * S22	io6	22	Yellow	H2/8
  * S23	io5	21	Bell	H2/7
  * S24	io25	6	Green	H2/6
@@ -131,7 +131,7 @@ class RelayError: public std::exception {
  * Lights on board
  *  V  0  x  x  x  14 b  b (14=blue)
  *  V  B  B  5  6  21 22 x
- *  R  4  3  x  x  26 x  24
+ *  R  4  3  x  x  26 27 24
  *  R  B  B  x  2  29 23 25
  */
 #ifdef RELAY_ACME
@@ -150,7 +150,7 @@ class RelayError: public std::exception {
     D(H2_FOLD,        "F) H2: Fold",        'F', GPIO(5)),	/* H2/4: Fold          */ \
     D(H2_GREEN,       "G) H2: Green",       'G', GPIO(6)),	/* H2/6: Green         */ \
     D(H2_YELLOW,      "Y) H2: Yellow",      'Y', GPIO(22)),	/* H2/9: Yellow        */ \
-    D(H2_RED,         "R) H2: Red",         'R', GPIO(14)),	/* H2/8: Red           */ \
+    D(H2_RED,         "R) H2: Red",         'R', GPIO(27)),	/* H2/8: Red           */ \
     D(H2_BELL,        "B) H2: Bell",        'B', GPIO(21)),	/* H2/7: Bell          */ 
 
 #define LAST_RELAY H2_MOTOR_POWER
