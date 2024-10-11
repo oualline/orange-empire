@@ -260,42 +260,42 @@ static const actionMap keyToAction = {
     {"mp3/KEY_9",              IR_CMD::ALL_STOP},
 
     // GE Universal
-    {"ge.black/KEY_POWER",     IR_CMD::TURN_OFF_IR},
+    {"ge1/KEY_POWER",     IR_CMD::TURN_OFF_IR},
 
-    {"ge.black/KEY_REWIND",    IR_CMD::CYCLE_10},
-    {"ge.black/KEY_PLAY",      IR_CMD::CYCLE_10},
-    {"ge.black/KEY_FASTFORWARD", IR_CMD::CYCLE_10},
+    {"ge1/KEY_REWIND",    IR_CMD::CYCLE_10},
+    {"ge1/KEY_PLAY",      IR_CMD::CYCLE_10},
+    {"ge1/KEY_FASTFORWARD", IR_CMD::CYCLE_10},
 
-    {"ge.black/KEY_RECORD",    IR_CMD::DING_ONCE},
-    {"ge.black/KEY_PAUSE",     IR_CMD::DING_THREE},
-    {"ge.black/KEY_STOP",      IR_CMD::DING_SHAVE},
+    {"ge1/KEY_RECORD",    IR_CMD::DING_ONCE},
+    {"ge1/KEY_PAUSE",     IR_CMD::DING_THREE},
+    {"ge1/KEY_STOP",      IR_CMD::DING_SHAVE},
 
-    {"ge.black/KEY_F1",        IR_CMD::TURN_ON_IR},	// Input key
-    {"ge.black/KEY_VOLUMEUP",  IR_CMD::CYCLE_30},
+    {"ge1/KEY_F1",        IR_CMD::TURN_ON_IR},	// Input key
+    {"ge1/KEY_VOLUMEUP",  IR_CMD::CYCLE_30},
 
-    {"ge.black/KEY_CHANNELUP", IR_CMD::CYCLE_20},
-    {"ge.black/KEY_CHANNELDOWN", IR_CMD::DING_SHAVE},
-    {"ge.black/KEY_OK",        IR_CMD::DING_SHAVE},
+    {"ge1/KEY_CHANNELUP", IR_CMD::CYCLE_20},
+    {"ge1/KEY_CHANNELDOWN", IR_CMD::DING_SHAVE},
+    {"ge1/KEY_OK",        IR_CMD::DING_SHAVE},
 
-    {"ge.black/KEY_INFO",      IR_CMD::CYCLE_10},
-    {"ge.black/KEY_VOLUMEDOWN",IR_CMD::CYCLE_10},
-    {"ge.black/KEY_PREVIOUS",  IR_CMD::CYCLE_10},
+    {"ge1/KEY_INFO",      IR_CMD::CYCLE_10},
+    {"ge1/KEY_VOLUMEDOWN",IR_CMD::CYCLE_10},
+    {"ge1/KEY_PREVIOUS",  IR_CMD::CYCLE_10},
 
-    {"ge.black/KEY_1",         IR_CMD::CYCLE_20},
-    {"ge.black/KEY_2",         IR_CMD::CYCLE_20},
-    {"ge.black/KEY_3",         IR_CMD::CYCLE_20},
+    {"ge1/KEY_1",         IR_CMD::CYCLE_20},
+    {"ge1/KEY_2",         IR_CMD::CYCLE_20},
+    {"ge1/KEY_3",         IR_CMD::CYCLE_20},
 
-    {"ge.black/KEY_4",         IR_CMD::CYCLE_30},
-    {"ge.black/KEY_5",         IR_CMD::CYCLE_30},
-    {"ge.black/KEY_6",         IR_CMD::CYCLE_30},
+    {"ge1/KEY_4",         IR_CMD::CYCLE_30},
+    {"ge1/KEY_5",         IR_CMD::CYCLE_30},
+    {"ge1/KEY_6",         IR_CMD::CYCLE_30},
 
-    {"ge.black/KEY_7",         IR_CMD::ALPINE},
-    {"ge.black/KEY_8",         IR_CMD::BROADWAY},
-    {"ge.black/KEY_9",         IR_CMD::ALL_STOP},
+    {"ge1/KEY_7",         IR_CMD::ALPINE},
+    {"ge1/KEY_8",         IR_CMD::BROADWAY},
+    {"ge1/KEY_9",         IR_CMD::ALL_STOP},
 
-    {"ge.black/KEY_DOT",       IR_CMD::DING_SHAVE},
-    {"ge.black/KEY_0",         IR_CMD::DING_SHAVE},
-    {"ge.black/KEY_ENTER",     IR_CMD::DING_SHAVE},
+    {"ge1/KEY_DOT",       IR_CMD::DING_SHAVE},
+    {"ge1/KEY_0",         IR_CMD::DING_SHAVE},
+    {"ge1/KEY_ENTER",     IR_CMD::DING_SHAVE},
     {"",                       IR_CMD::COMMAND_NONE}
 };
 
@@ -426,11 +426,12 @@ IR_CMD ir_get_command(void)
     auto action = keyToAction.find(decoded);
 
     if (action == keyToAction.end()) {
-	std::cout << "ERROR: No action for key " << key << "/" << decoded << std::endl;
+	std::cout << "ERROR: No action for key " << key << "/" << decoded << '\r' << std::endl;
 	return(IR_CMD::COMMAND_NONE);
     }
     if (verbose) 
-	std::cout << "INFO: Key " << key << " decoded " << decoded << " action " << cmdToStr[action->second] << std::endl;
+	std::cout << "INFO: Key " << key << " decoded " << decoded << 
+	    " action " << cmdToStr[action->second] << '\r' << std::endl;
     return (action->second);
 }
 

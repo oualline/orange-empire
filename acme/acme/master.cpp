@@ -23,9 +23,6 @@
 #include "conf.h"
 #include "common.h"
 
-bool verbose = false;
-bool simulate = false;
-
 config acme_config;	// The configuraiton
 
 // ### make common

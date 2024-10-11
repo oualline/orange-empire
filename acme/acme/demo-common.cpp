@@ -151,7 +151,7 @@ static void main_loop()
 	    //##tv_on();
 	    do_demo();
 	    //##tv_off();
-	    OrigRelay::RelayReset(); // Clear everything just in case
+	    RelayReset(); // Clear everything just in case
 	    image("idle.fb");
 	}
     }
@@ -199,8 +199,8 @@ int main(int argc, char* argv[])
     // Open up the syslog system
     openlog(DEMO_NAME, stdout_log ? LOG_PERROR : 0, LOG_USER); 
 
-    OrigRelay::RelaySetup();
-    OrigRelay::RelayReset();
+    RelaySetup();
+    RelayReset();
 
     fb_fd = open("/dev/fb0", O_RDWR);	// Open the frame buffer
     if (fb_fd < 0)

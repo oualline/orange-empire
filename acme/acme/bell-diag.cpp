@@ -89,8 +89,8 @@ static void shave(void)
 
 int main()
 {
-    OrigRelay::RelaySetup();
-    OrigRelay::RelayReset();
+    RelaySetup();
+    RelayReset();
 
     std::string cmd;	// Command line
     unsigned short int the_head = 1;	// Head to use

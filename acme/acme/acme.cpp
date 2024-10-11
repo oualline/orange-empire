@@ -23,9 +23,6 @@
 #include "hw.h"
 #include "ir.h"
 
-bool verbose = false;		// Chatter
-bool simulate = false;		// Do not do the work
-
 static const int PASSWORD_TIMEOUT = (30 * 1000);	// 30 seconds to enter the password
 
 struct termios oldInfo;  // Old mode settings
@@ -54,6 +51,7 @@ static void byebye(int)
 {
     die("Terminated by signal");
 }
+
 
 static const int NO_TIMEOUT = -1;	// Do not timeout on read
 static const char TIMEOUT_CHAR = 0xFF;	// What we return in case of a timeout
@@ -181,8 +179,7 @@ static void status(const bool on[], const char* const name, const RELAY_NAME h1,
  ********************************************************/
 static void diagnostic(void)
 {
-    OrigRelay::RelayReset();
-    OrigRelay::RelayReset();	// To make sure
+    RelayReset();
 
     std::cout << "WARNING WARNING WARNING\r" << std::endl;
     std::cout << std::endl;
@@ -250,7 +247,7 @@ static void diagnostic(void)
 
 	    case 'Q':
 	    case 'q':
-		  OrigRelay::RelayReset();
+		  RelayReset();
 		  memset(on, false, sizeof(on));
 		  break;
 	    case 'H':
@@ -259,69 +256,12 @@ static void diagnostic(void)
 		  break;
 	    case 'X':
 	    case 'x':
-		  OrigRelay::RelayReset();
+		  RelayReset();
 		  return;
 	    default:
 		  std::cout << "Unknown command " << ch << '\r' << std::endl;
 	}
     }
-}
-
-/********************************************************
- * Starts the demo process and returns the pid of it
- *
- * Returns
- *	pid of the demo
- ********************************************************/
-static pid_t start_demo_process()
-{
-#if 0
-    // Fork off the demo
-    pid_t my_pid = fork();
-    if (my_pid != 0)
-	return (my_pid);
-
-    signal(SIGTERM, SIG_DFL);
-    signal(SIGINT, SIG_DFL);
-
-    // The arguements to the demo
-    const char* args[3] = {NULL, NULL, NULL};
-    int n_args = 0;
-    if (verbose) {
-	args[n_args] = "-v";
-	++n_args;
-    }
-    if (simulate) {
-	args[n_args] = "-s";
-	++n_args;
-    }
-
-    std::string demo_name = acme_config.get_demo_name();
-    switch (demo_name.at(0))
-    {
-	case 'l':
-	    if (access("./long-demo", X_OK) == 0)
-		execv("./long-demo", const_cast<char* const *>(args));
-	    else
-		execv("/home/garden/bin/long-demo", const_cast<char* const *>(args));
-	    die("execv failed");
-	case 's':
-	    if (access("./short-demo", X_OK) == 0)
-		execv("./short-demo", const_cast<char* const *>(args));
-	    else
-		execv("/home/garden/bin/short-demo", const_cast<char* const *>(args));
-	    die("execv failed");
-	case 'w':
-	    if (access("./wind-demo", X_OK) == 0)
-		execv("./wind-demo", const_cast<char* const *>(args));
-	    else
-		execv("/home/garden/bin/wind-demo", const_cast<char* const *>(args));
-	    die("execv failed");
-	default:
-	    die("Impossible demo type");
-    }
-#endif // 0
-    return (123);
 }
 
 /********************************************************
@@ -474,41 +414,8 @@ static void manual()
     }
     h1.fold_arms();
     h2.fold_arms();
-    OrigRelay::RelayReset();
+    RelayReset();
 }
-/********************************************************
- * set_demo -- Set the demo type			*
- ********************************************************/
-static void set_demo(void)
-{
-    std::cout << "Set demo type\r" << std::endl;
-    std::cout << "l -- Long demo\r" << std::endl;
-    std::cout << "s -- Short demo\r" << std::endl;
-    std::cout << "w -- Windy demo (lightly only)\r" << std::endl;
-    std::cout << "Demo type: ";
-
-    // Get the demo type character
-    char ch = get_char(NO_TIMEOUT);
-    switch (ch)
-    {
-	case 'l':
-	    std::cout << "Setting long demo\r" << std::endl;
-	    acme_config.set_demo_name("long");
-	    break;
-	case 's':
-	    std::cout << "Setting short demo\r" << std::endl;
-	    acme_config.set_demo_name("short");
-	    break;
-	case 'w':
-	    std::cout << "Setting wind demo\r" << std::endl;
-	    acme_config.set_demo_name("wind");
-	    break;
-	default:
-	    std::cout << "Leaving demo setting unchanged\r" << std::endl;
-	    break;
-    }
-}
-
 /********************************************************
  * arm_time -- Set the arm time				*
  ********************************************************/
@@ -548,61 +455,7 @@ static void arm_time(void)
     }
     acme_config.set_arm_time(arm_time);
 }
-/********************************************************
- * volume -- Set the volume 
- ********************************************************/
-static void volume(void)
-{
-    std::cout << "Volume (in %) [0-100]" << std::flush;
 
-    std::string volume_percent = read_line(true, NO_TIMEOUT);
-    for (auto ch: volume_percent)
-    {
-	if (!isdigit(ch)) {
-	    std::cout << "Illegal number -- time unchanged\r" << std::endl;
-	    return;
-	}
-    }
-    // The arm time as initeger
-    uint32_t volume_num = atol(volume_percent.c_str());
-    if (volume_num > 100) {
-	std::cout << "Number exceeds limit -- volume unchanged\r" << std::endl;
-	return;
-    }
-    std::ostringstream cmd;	// Command to set sound level
-    cmd << "amixer set PCM -- " << volume_num << "%" << std::endl;;
-
-    // Execute the command
-    do_system(cmd.str().c_str());
-
-    // Write the configuraiton file
-    std::ofstream vol_file("vol_cmd.sh");
-    if (!vol_file.bad()) {
-	vol_file << cmd.str();
-	vol_file.close();
-    }
-
-}
-
-/**
- * Stop the ongoing demonstration
- *
- * @param demo_pid The pid of the demo
- */
-static void stop_demo(const pid_t /*demo_pid*/)
-{
-#if 0
-    std::cout << "Waiting for demonstration to finish\r" << std::endl;
-
-    if (kill(demo_pid, SIGTERM) != 0)
-	die("kill returned error");
-
-    if (waitpid(demo_pid, NULL, 0) == 0)
-	die("waitpid returned error");
-
-    std::cout << "Demonstration complete\r" << std::endl;
-#endif // 0
-}
 /**
  * Handle terminal input
  */
@@ -616,19 +469,9 @@ static void process_terminal(void)
     }
 
     system("clear");
-    std::cout << "Password: " << std::flush;
-    // The password or a timeout
-    std::string password = read_line(false, PASSWORD_TIMEOUT);
-    std::cout << "\r" << std::endl;
-    if (password != acme_config.get_password()) {
-	std::cout << "Authentication error\r" << std::endl;
-	return;
-    }
     while (true) {
 	std::cout << "m -- manual mode\r" << std::endl;
-	std::cout << "d -- Configure demo type\r" << std::endl;
-	std::cout << "v -- Set volume\r" << std::endl;
-	std::cout << "x -- Return to tourist mode\r" << std::endl;
+	std::cout << "x -- Return to normal mode\r" << std::endl;
 	std::cout << "q -- Exit program\r" << std::endl;
 	std::cout << "\r" << std::endl;
 	std::cout << "1 -- Disable Alpine Arms\r" << std::endl;
@@ -655,13 +498,6 @@ static void process_terminal(void)
 		break;
 	    case 'A':
 		arm_time();
-		break;
-	    case 'v':
-		volume();
-		break;
-
-	    case 'd':
-		set_demo();
 		break;
 	    case 'm':
 		std::cout << "Starting manual mode\r" << std::endl;
@@ -738,20 +574,19 @@ void cycle(const unsigned int time)
  *
  * @param demo_pid Pid of the demo process
  */
-static void process_ir(const pid_t demo_pid)
+static void process_ir()
 {
     // Only start if we get the on command
     if (ir_get_command() != IR_CMD::TURN_ON_IR)
 	return;
 
-    stop_demo(demo_pid);
     system("clear");
     std::cout << "IR control active\r" << std::endl;
     set_state(MANUAL_STATE::A_STOP_B_GO, false);
 
     while (true) {
 	if (verbose)
-	    std::cout << "Waiting for IR" << std::endl;
+	    std::cout << "Waiting for IR\r" << std::endl;
 
 	// Get the next command
 	enum IR_CMD command = ir_get_command();
@@ -759,7 +594,7 @@ static void process_ir(const pid_t demo_pid)
 	    case IR_CMD::TURN_OFF_IR:
 		h1.fold_arms();
 		h2.fold_arms();
-		OrigRelay::RelayReset();
+		RelayReset();
 		return;
 	    case IR_CMD::TURN_ON_IR:
 		break;		// We're on already
@@ -832,9 +667,6 @@ static void main_loop()
     }
     while (true)
     {
-	// Start the demo
-	pid_t demo_pid = start_demo_process();
-
 	while (true) {
 	    struct pollfd fd_list[] = {
 		{STDIN_FILENO, POLLIN, 0},
@@ -846,12 +678,11 @@ static void main_loop()
 		exit(8);
 	    }
 	    if (fd_list[0].revents != 0) {
-		stop_demo(demo_pid);
 		process_terminal();
 		break;
 	    }
 	    if (ir_input_ready) {
-		process_ir(demo_pid);
+		process_ir();
 		break;
 	    }
 	}
@@ -878,10 +709,10 @@ int main(int argc, char* argv[])
 	switch (opt)
 	{
 	    case 'v':
-		verbose = true;
+		SetVerbose();
 		break;
 	    case 's':
-		simulate = true;
+		SetSimulate();
 		break;
 	    default:
 		usage();
@@ -894,7 +725,7 @@ int main(int argc, char* argv[])
 
     signal(SIGTERM, byebye);
     signal(SIGINT, byebye);
-    OrigRelay::RelaySetup();
+    RelaySetup();
     ir_connect();
 
     main_loop();

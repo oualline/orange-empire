@@ -65,7 +65,8 @@ void Relay(
 	    ThreadName, RelayNumber,
 	    (state == RELAY_STATE::RELAY_ON ? "On" : "Off"));
     }
-    digitalWrite(RelayNumber, state == RELAY_STATE::RELAY_ON ? HIGH : LOW);
+    if (!Simulate)
+	digitalWrite(RelayNumber, state == RELAY_STATE::RELAY_ON ? HIGH : LOW);
 }
 
 } // Namespace

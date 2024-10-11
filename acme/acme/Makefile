@@ -1,6 +1,6 @@
+LIBS=-lwiringPi
+
 SRCS= \
-	../../production/relay-test/relay.cpp \
-	../../production/relay-test/orig-relay.cpp \
 	acme.cpp        \
 	all-off.cpp     \
 	bell-diag.cpp   \
@@ -13,10 +13,11 @@ SRCS= \
 	wind-demo.cpp   \
 	conf.cpp
 
+
 CFLAGS=-DRELAY_ACME -g -Wall -Wextra -std=c++2a \
     -I../../production/relay-test/ 
 
-all: all-off acme master long-demo short-demo wind-demo bell-diag conf ir
+all: all-off acme master bell-diag conf ir
 
 ir: ir.cpp
 	g++ $(CFLAGS) -DTEST -o ir ir.cpp -lpthread
@@ -24,12 +25,12 @@ ir: ir.cpp
 conf: conf.o
 	g++ $(CFLAGS) -o conf conf.o 
 
-all-off:all-off.o relay.o orig-relay.o
-	g++ $(CFLAGS) -o all-off all-off.o relay.o orig-relay.o
+all-off:all-off.o relay.o gpio-relay.o
+	g++ $(CFLAGS) -o all-off all-off.o relay.o gpio-relay.o ${LIBS}
 
-BELL_OBJS=bell-diag.o relay.o  orig-relay.o
+BELL_OBJS=bell-diag.o relay.o  gpio-relay.o
 bell-diag: $(BELL_OBJS)
-	g++ $(CFLAGS) -o bell-diag $(BELL_OBJS)
+	g++ $(CFLAGS) -o bell-diag $(BELL_OBJS) ${LIBS}
 
 lcd-on:lcd-on.o  
 	g++ $(CFLAGS) -o lcd-on lcd-on.o  
@@ -41,39 +42,39 @@ lcd-off:lcd-off.o
 	sudo chown root lcd-off
 	sudo chmod u+s lcd-off
 
-LONG_OBJS =long-demo.o relay.o hw.o common.o demo-common.o orig-relay.o
+LONG_OBJS =long-demo.o relay.o hw.o common.o demo-common.o gpio-relay.o
 long-demo: $(LONG_OBJS)
 	g++ $(CFLAGS) -o long-demo $(LONG_OBJS) -lwiringPi
 	sudo chown root long-demo
 	sudo chmod u+s long-demo
 
-SHORT_OBJS = short-demo.o relay.o hw.o common.o demo-common.o orig-relay.o
+SHORT_OBJS = short-demo.o relay.o hw.o common.o demo-common.o gpio-relay.o
 short-demo: $(SHORT_OBJS)
 	g++ $(CFLAGS) -o short-demo $(SHORT_OBJS) -lwiringPi
 	sudo chown root short-demo
 	sudo chmod u+s short-demo
 
-WIND_OBJS =wind-demo.o relay.o hw.o common.o demo-common.o orig-relay.o
+WIND_OBJS =wind-demo.o relay.o hw.o common.o demo-common.o gpio-relay.o
 wind-demo: $(WIND_OBJS)
 	g++ $(CFLAGS) -o wind-demo $(WIND_OBJS) -lwiringPi
 	sudo chown root wind-demo
 	sudo chmod u+s wind-demo
 
-MASTER_OBJS=master.o relay.o common.o orig-relay.o
+MASTER_OBJS=master.o relay.o common.o gpio-relay.o
 master: $(MASTER_OBJS)
 	g++ $(CFLAGS) -o master $(MASTER_OBJS) -lwiringPi 
 	sudo chown root master
 	sudo chmod u+s master
 
-DEMO_OBJS=demo.o relay.o common.o orig-relay.o
+DEMO_OBJS=demo.o relay.o common.o gpio-relay.o
 demo: $(DEMO_OBJS)
 	g++ $(CFLAGS) -o demo $(DEMO_OBJS) -lwiringPi -lpthread
 	sudo chown root demo
 	sudo chmod u+s demo
 
-ACME_OBJS=acme.o relay.o common.o hw.o ir.o orig-relay.o
+ACME_OBJS=acme.o relay.o common.o hw.o ir.o gpio-relay.o
 acme: $(ACME_OBJS)
-	g++ $(CFLAGS) -o acme $(ACME_OBJS) -lpthread
+	g++ $(CFLAGS) -o acme $(ACME_OBJS) -lpthread ${LIBS}
 
 ir.o: ir.cpp ir.h
 	g++ $(CFLAGS) -c -o ir.o ir.cpp
@@ -87,8 +88,8 @@ demo.o: demo.cpp buttons.h
 relay.o: ../../production/relay-test/relay.cpp
 	g++ $(CFLAGS) -c ../../production/relay-test/relay.cpp
 
-orig-relay.o: ../../production/relay-test/orig-relay.cpp
-	g++ $(CFLAGS) -c ../../production/relay-test/orig-relay.cpp
+gpio-relay.o: ../../production/relay-test/gpio-relay.cpp
+	g++ $(CFLAGS) -c ../../production/relay-test/gpio-relay.cpp
 
 DESTDIR=/home/garden/bin
 install: acme master wind-demo short-demo long-demo setup.sh first.sh acme.conf vol_cmd.sh conf
@@ -114,6 +115,12 @@ install: acme master wind-demo short-demo long-demo setup.sh first.sh acme.conf 
 clean:
 	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag conf ir
 
+relay.d: ../../production/relay-test/relay.cpp 
+	g++ $(CFLAGS) -MM $*.cpp > $*.d
+
+gpio-relay.d: ../../production/relay-test/gpio-relay.cpp 
+	g++ $(CFLAGS) -MM $*.cpp > $*.d
+
 %.d:%.cpp
 	g++ $(CFLAGS) -MM $*.cpp > $*.d
 
@@ -122,3 +129,5 @@ clean:
 
 
 -include $(SRCS:.cpp=.d)
+-include "relay.d"
+-include "gpio-relay.d"

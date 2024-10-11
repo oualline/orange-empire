@@ -114,10 +114,10 @@ class RelayError: public std::exception {
  * SSR	GPIO	BCM	Header	Usage
  * S11	io26	25	Mot 	H1/m
  * S12	io12	26	Fold	H1/4
- * S13	io13	23	Green	H1/6
+ * S13	io13	3	Green	H1/6
  * S14	io21	29	Bell	H1/7
  * S15	io27	2	Yellow	H1/8
- * S16	io22	3	Red	H1/9
+ * S16	io22	23	Red	H1/9
  * Dir	io17	0 	Dir	H1/d
  *
  * S21	io16	27	Red	H2/9
@@ -139,9 +139,9 @@ class RelayError: public std::exception {
     D(H1_MOTOR_POWER, "m) H1: Motor Power", 'm', GPIO(25)),    /* H1/m Motor Power     */ \
     D(H1_MOTOR_DIR,   "d) H1: Motor Dir.",  'd', GPIO(0)),     /* H1/d Motor Direction */ \
     D(H1_FOLD,        "f) H1: Fold",        'f', GPIO(26)),    /* H1/4: Fold           */ \
-    D(H1_GREEN,       "g) H1: Green",       'g', GPIO(23)),    /* H1/6: Green          */ \
+    D(H1_GREEN,       "g) H1: Green",       'g', GPIO(3)),    /* H1/6: Green          */ \
     D(H1_YELLOW,      "y) H1: Yellow",      'y', GPIO(2)),     /* H1/8: Yellow         */ \
-    D(H1_RED,         "r) H1: Red",         'r', GPIO(3)),     /* H1/9: Red            */ \
+    D(H1_RED,         "r) H1: Red",         'r', GPIO(23)),     /* H1/9: Red            */ \
     D(H1_BELL,        "b) H1: Bell",        'b', GPIO(29)),    /* H1/7: Bell           */ \
 								     	                  \
                                                                                           \
@@ -153,7 +153,7 @@ class RelayError: public std::exception {
     D(H2_RED,         "R) H2: Red",         'R', GPIO(27)),	/* H2/8: Red           */ \
     D(H2_BELL,        "B) H2: Bell",        'B', GPIO(21)),	/* H2/7: Bell          */ 
 
-#define LAST_RELAY H2_MOTOR_POWER
+#define LAST_RELAY H2_BELL
 
 #endif // RELAY_ACME
 
