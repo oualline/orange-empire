@@ -624,7 +624,6 @@ static void process_ir()
 	    case IR_CMD::CYCLE_30:
 		cycle(30);
 		break;
-
 	    case IR_CMD::ALPINE:
 		set_state(MANUAL_STATE::A_GO_B_STOP, false);
 		break;
@@ -700,7 +699,6 @@ static void usage(void)
 
 int main(int argc, char* argv[])
 {
-    openlog("acme", 0, LOG_USER); 
     while (true) {
 	int opt = getopt(argc, argv, "vs");
 	if (opt < 0)

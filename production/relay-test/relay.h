@@ -114,19 +114,19 @@ class RelayError: public std::exception {
  * SSR	GPIO	BCM	Header	Usage
  * S11	io26	25	Mot 	H1/m
  * S12	io12	26	Fold	H1/4
- * S13	io13	3	Green	H1/6
+ * S13	io22	23	Green	H1/6	
  * S14	io21	29	Bell	H1/7
  * S15	io27	2	Yellow	H1/8
- * S16	io22	23	Red	H1/9
+ * S16	io13	3	Red	H1/9	
  * Dir	io17	0 	Dir	H1/d
  *
- * S21	io16	27	Red	H2/9
+ * S21	io16	27	Red	H2/9 	-- 25/6
  * S22	io6	22	Yellow	H2/8
- * S23	io5	21	Bell	H2/7
- * S24	io25	6	Green	H2/6
+ * S23	io5	21	Bell	H2/7 
+ * S24	io25	6	Green	H2/6 	-- 16/27
  * S25	io24	5	Fold	H2/4
  * S26	io19	24	Motor
- * Dir	io25	6	Direction
+ * Dir	io23	4	Direction
  *
  * Lights on board
  *  V  0  x  x  x  14 b  b (14=blue)
@@ -136,17 +136,17 @@ class RelayError: public std::exception {
  */
 #ifdef RELAY_ACME
 #define RELAY_LIST 	                                                                  \
-    D(H1_MOTOR_POWER, "m) H1: Motor Power", 'm', GPIO(25)),    /* H1/m Motor Power     */ \
-    D(H1_MOTOR_DIR,   "d) H1: Motor Dir.",  'd', GPIO(0)),     /* H1/d Motor Direction */ \
-    D(H1_FOLD,        "f) H1: Fold",        'f', GPIO(26)),    /* H1/4: Fold           */ \
-    D(H1_GREEN,       "g) H1: Green",       'g', GPIO(3)),    /* H1/6: Green          */ \
-    D(H1_YELLOW,      "y) H1: Yellow",      'y', GPIO(2)),     /* H1/8: Yellow         */ \
-    D(H1_RED,         "r) H1: Red",         'r', GPIO(23)),     /* H1/9: Red            */ \
-    D(H1_BELL,        "b) H1: Bell",        'b', GPIO(29)),    /* H1/7: Bell           */ \
+    D(H1_MOTOR_POWER, "m) H1: Motor Power", 'm', GPIO(25)),    /*[0] H1/m Motor Power     */ \
+    D(H1_MOTOR_DIR,   "d) H1: Motor Dir.",  'd', GPIO(0)),     /*[1] H1/d Motor Direction */ \
+    D(H1_FOLD,        "f) H1: Fold",        'f', GPIO(26)),    /*[2] H1/4: Fold           */ \
+    D(H1_GREEN,       "g) H1: Green",       'g', GPIO(23)),    /*[3] H1/6: Green          */ \
+    D(H1_YELLOW,      "y) H1: Yellow",      'y', GPIO(2)),     /*[4] H1/8: Yellow         */ \
+    D(H1_RED,         "r) H1: Red",         'r', GPIO(3)),     /*[5] H1/9: Red            */ \
+    D(H1_BELL,        "b) H1: Bell",        'b', GPIO(29)),    /*[6] H1/7: Bell           */ \
 								     	                  \
                                                                                           \
     D(H2_MOTOR_POWER, "M) H2: Motor Power", 'M', GPIO(24)),     /* H2/d: Motor Power   */ \
-    D(H2_MOTOR_DIR,   "D) H2: Motor Dir.",  'D', GPIO(6)),      /* H2/m: Motor Dir     */ \
+    D(H2_MOTOR_DIR,   "D) H2: Motor Dir.",  'D', GPIO(4)),      /* H2/m: Motor Dir     */ \
     D(H2_FOLD,        "F) H2: Fold",        'F', GPIO(5)),	/* H2/4: Fold          */ \
     D(H2_GREEN,       "G) H2: Green",       'G', GPIO(6)),	/* H2/6: Green         */ \
     D(H2_YELLOW,      "Y) H2: Yellow",      'Y', GPIO(22)),	/* H2/9: Yellow        */ \
