@@ -81,23 +81,23 @@ class RelayError: public std::exception {
     D(T_RED,      "o) Tall Red",               'o', ORIG(14)), /* [14] Original */ \
     D(H2,         "p) H2",                     'p', ORIG(15)), /* [15] Original */ \
                                                                                    \
-    D(SAINT_1_1, "Sait 1.1", '1', SAINT1(1)), /* [1] TODO: Saint */                \
-    D(SAINT_1_2, "Sait 1.2", '2', SAINT1(2)), /* [2] TODO: Saint */                \
-    D(SAINT_1_3, "Sait 1.3", '3', SAINT1(3)), /* [3] TODO: Saint */                \
-    D(SAINT_1_4, "Sait 1.4", '4', SAINT1(4)), /* [4] TODO: Saint */                \
-    D(W3_COMMON, "5) 3W Common", '5', SAINT1(5)), /* [5] Saint1 */                 \
-    D(W3_RED,    "6) 3W Red",    '6', SAINT1(6)), /* [6] Saint1 */                 \
-    D(W3_YELLOW, "7) 3W Yellow", '7', SAINT1(7)), /* [7] Saint1 */                 \
-    D(W3_GREEN,  "8) 3W Green",  '8', SAINT1(8)), /* [8] Saint1 */                 \
+    D(W3_COMMON, "1) 3W Common", '1', SAINT2(1)), /* [5] 3W Common */              \
+    D(SAINT_1_2, "2) Saint 1.2", '2', SAINT2(2)), /* [2] TODO: Saint */            \
+    D(SAINT_1_3, "3) Saint 1.3", '3', SAINT2(3)), /* [3] TODO: Saint */            \
+    D(SAINT_1_4, "4) Saint 1.4", '4', SAINT2(4)), /* [4] TODO: Saint */            \
+    D(SAINT_1_5, "5) Dead",      '5', SAINT2(5)), /* [5] Dead */                   \
+    D(W3_RED,    "6) 3W Red",    '6', SAINT2(6)), /* [6] 3W Red */                 \
+    D(W3_YELLOW, "7) 3W Yellow", '7', SAINT2(7)), /* [7] 3W Yellow */              \
+    D(W3_GREEN,  "8) 3W Green",  '8', SAINT2(8)), /* [8] 3W Green */               \
                                                                                    \
-    D(LWW,        "A) LWW",       'A', SAINT2(1)), /* [1] Saint2 */                \
-    D(BELL,       "B) BELL",      'B', SAINT2(2)), /* [2] Saint2 */                \
-    D(GRISWALD,   "C) Griswald",  'C', SAINT2(3)), /* [3] Saint2 */                \
-    D(UWW,        "D) UWW",       'D', SAINT2(4)), /* [4] Saint2 */                \
-    D(SAINT_2_5,  "E)Sait 2.5",   'E', SAINT2(5)), /* [5] TODO: Saint */           \
-    D(XING_ARM,   "F)Xing Arm",   'F', SAINT2(6)), /* [6] Saint2 */                \
-    D(XING_LIGHT, "G)Xing Light", 'G', SAINT2(7)), /* [7] Saint2 */                \
-    D(XING_BELL,  "H)Xing Bell",  'H', SAINT2(8)), /* [8] Saint2 */                \
+    D(LWW,        "A) LWW",       'A', SAINT1(1)), /* [1] Saint2 */                \
+    D(BELL,       "B) BELL",      'B', SAINT1(2)), /* [2] Saint2 */                \
+    D(GRISWALD,   "C) Griswald",  'C', SAINT1(3)), /* [3] Saint2 */                \
+    D(UWW,        "D) UWW",       'D', SAINT1(4)), /* [4] Saint2 */                \
+    D(SAINT_2_5,  "E)Sait 2.5",   'E', SAINT1(5)), /* [5] TODO: Saint */           \
+    D(XING_ARM,   "F)Xing Arm",   'F', SAINT1(6)), /* [6] Saint2 */                \
+    D(XING_LIGHT, "G)Xing Light", 'G', SAINT1(7)), /* [7] Saint2 */                \
+    D(XING_BELL,  "H)Xing Bell",  'H', SAINT1(8)), /* [8] Saint2 */                \
     
 #endif // RELAY_GARDEN
 

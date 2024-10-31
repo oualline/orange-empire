@@ -120,8 +120,8 @@ int main(int argc, char* argv[])
 
     OrigRelay::RelaySetup();
 #ifdef RELAY_GARDEN
-    Saint1.Init;
-    Saint2.Init;
+    Saint1.Init();
+    Saint2.Init();
 #endif // RELAY_GARDEN
 
     while (1) {
