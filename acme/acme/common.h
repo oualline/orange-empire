@@ -16,4 +16,34 @@ extern void tv_on(void);
 extern void tv_off(void);
 
 extern void do_system(const char* const command);
+
+extern bool verbose;	// Chatter
+extern bool simulate;	// Fake
+/**
+ * Set verbose mode
+ */
+static inline void SetVerbose(void) {
+    verbose = true;
+    GpioRelay::Verbose = true;
+}
+/**
+ * Set simulate mode
+ */
+static inline void SetSimulate(void) {
+    simulate = true;
+    GpioRelay::Simulate = true;
+}
+
+/**
+ * Reset the relays
+ */
+static inline void RelayReset(void) {
+    GpioRelay::RelayReset();
+}
+/**
+ * Setup the relays
+ */
+static inline void RelaySetup(void) {
+    GpioRelay::RelaySetup();
+}
 #endif // __COMMON_H__

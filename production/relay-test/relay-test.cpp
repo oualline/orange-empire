@@ -25,13 +25,16 @@
  */
 static void status(void)
 {
+#ifdef RELAY_GARDEN
     for (unsigned int i = 0; i <= 16; ++i) {
 	std::cout << "Original Relay " << i << " state " << 
 		OrigRelay::RelayStatus(i) << std::endl;
     }
-    for (unsigned int i = 0; i < 2; ++i) {
-	std::cout << "Original GPIO " << i << " state " << OrigRelay::GpioStatus(i) << std::endl;
-    }
+#else // RELAY_GARDEN
+    std::cout << "Not implemented" << std::endl;
+#endif // RELAY_GARDEN
+
+
 }
 
 /*
@@ -81,13 +84,13 @@ int main(int argc, char* argv[])
 {
     while (true) {
 	// Get the next option
-	int opt = getopt(argc, argv, "s:v:");
+	int opt = getopt(argc, argv, "s:v");
 	if (opt < 0)
 	    break;
 	switch (opt) {
 	    case 's':
 #ifdef RELAY_ACME
-		    OrigRelay::Simulate = true;
+		GpioRelay::Simulate = true;
 #endif // RELAY_ACME
 #ifdef RELAY_GARDEN
 		if (strchr(optarg, 'o') != nullptr)
@@ -100,7 +103,7 @@ int main(int argc, char* argv[])
 		break;
 	    case 'v':
 #ifdef RELAY_ACME
-		OrigRelay::Verbose = true;
+		GpioRelay::Verbose = true;
 #endif // RELAY_ACME
 #ifdef RELAY_GARDEN
 		if (strchr(optarg, 'o') != nullptr)
@@ -118,8 +121,11 @@ int main(int argc, char* argv[])
     }
     openlog("relay_test", LOG_PERROR, LOG_USER);
 
-    OrigRelay::RelaySetup();
+#ifdef RELAY_ACME
+    GpioRelay::RelaySetup();
+#endif // RELAY_ACME
 #ifdef RELAY_GARDEN
+    OrigRelay::RelaySetup();
     Saint1.Init();
     Saint2.Init();
 #endif // RELAY_GARDEN
@@ -148,7 +154,11 @@ int main(int argc, char* argv[])
 		CmdRelay(cmd.substr(1), RELAY_STATE::RELAY_OFF);
 		break;
 	    case 'r':
+#ifdef RELAY_GARDEN
 		OrigRelay::RelayReset();
+#elif RELAY_GPIO
+		OrigRelay::RelayReset();
+#endif // RELAY_GPIO
 		break;
 	    case 'q':
 		exit(0);

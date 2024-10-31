@@ -24,7 +24,7 @@ bool verbose = false;		// Chatter
 bool simulate = false;		// Do not do the work
 int main()
 {
-    OrigRelay::RelaySetup();
-    OrigRelay::RelayReset();
+    RelaySetup();
+    RelayReset();
     return (0);
 }

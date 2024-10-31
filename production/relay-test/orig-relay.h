@@ -10,10 +10,9 @@
 namespace OrigRelay {
 extern void RelaySetup(void);
 extern std::string RelayStatus(const unsigned int relay_number);
-extern std::string GpioStatus(const int gpio_number);
 extern void Relay(
 	const char* const ThreadName,	// Name of the thread doing the change
-	const unsigned int RelayName, // The name of the relay
+	const unsigned int RelayName, // The number of the relay
 	const enum RELAY_STATE state	// The state of the relay
 );
 extern void RelayReset(void);

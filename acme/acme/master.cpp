@@ -23,9 +23,6 @@
 #include "conf.h"
 #include "common.h"
 
-bool verbose = false;
-bool simulate = false;
-
 config acme_config;	// The configuraiton
 
 // ### make common
@@ -106,6 +103,7 @@ static pid_t start_acme_process()
     return (-1);	
 }
 /********************************************************
+<<<<<<< HEAD
  * Display an image on the screen
  *
  * Parameters
@@ -173,34 +171,10 @@ static void main_loop()
 	tv_on();
 	image("idle.fb");
 	
-	// Start the acme program -- get the pid
+    // Start the acme program -- get the pid
+    while (true) {
 	pid_t acme_pid = start_acme_process();
-
-	while (true) {
-	    waitForInterrupt(GPIO_ACTIVE_PIN, -1);
-
-	    // See if this is a glitch
-	    if (digitalRead(GPIO_ACTIVE_PIN) == 1)
-		continue;
-
-	    if (verbose)
-		std::cout << "Active turned off\r" << std::endl;
-
-	    sleep(5);
-	    if (digitalRead(GPIO_ACTIVE_PIN) == 1)
-		continue;
-	    break;
-	}
-	if (verbose)
-	    std::cout << "Active turned off really\r" << std::endl;
-
-	if (acme_pid >= 0) {
-	    kill(acme_pid, SIGINT);
-
-	    if (waitpid(acme_pid, NULL, 0) == 0)
-		die("waitpid returned error");
-	}
-	tv_off();
+	waitpid(acme_pid, nullptr, 0);
     }
 #endif // 1
 }

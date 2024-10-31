@@ -4,6 +4,9 @@
 
 #include "common.h"
 
+bool verbose = false;	// Are we verbose
+bool simulate = false;	// Are we simulating
+
 /********************************************************
  * sleep for the given sec/10 time
  *
@@ -33,10 +36,10 @@ void sleep_10(unsigned int sleep_time)
  *********************************************************/
 void do_system(const char* const command)
 {
-    if (OrigRelay::Verbose)
+    if (verbose)
 	std::cout << "do_system(" << command << ")\r" << std::endl;
     syslog(LOG_DEBUG, "do_system(%s)", command);
-    if (OrigRelay::Simulate)
+    if (simulate)
 	return;
     system(command);
 }

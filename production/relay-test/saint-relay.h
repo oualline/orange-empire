@@ -3,7 +3,7 @@
 
 #include <libftdi1/ftdi.h>
 
-enum class RELAY_STATE;	// State of th relay
+enum class RELAY_STATE;	// State of the relay
 
 /**
  * The driver for the ftdi device

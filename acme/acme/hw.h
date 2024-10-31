@@ -72,10 +72,11 @@ class head {
 
 		sleep_10(acme_config.get_arm_time());
 
-		RELAY("manual", head_info.direction, RELAY_OFF);
+		RELAY("manual", head_info.direction, RELAY_ON);
 		RELAY("manual", head_info.motor, RELAY_ON);
 		sleep_10(sleep_time);
 		RELAY("manual", head_info.motor, RELAY_OFF);
+		RELAY("manual", head_info.direction, RELAY_OFF);
 		arm_state = ARM_STATE::ARM_STOP;
 	    }
 	}
@@ -89,11 +90,9 @@ class head {
 		if (sleep_time < 0)
 		    sleep_time = acme_config.get_arm_time();
 
-		RELAY("manual", head_info.direction, RELAY_ON);
 		RELAY("manual", head_info.motor, RELAY_ON);
 		sleep_10(sleep_time);
 		RELAY("manual", head_info.motor, RELAY_OFF);
-		RELAY("manual", head_info.direction, RELAY_OFF);
 		arm_state = ARM_STATE::ARM_GO;
 	    }
 	}
