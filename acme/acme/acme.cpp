@@ -265,6 +265,63 @@ static void diagnostic(void)
 }
 
 /********************************************************
+ * Starts the demo process and returns the pid of it
+ *
+ * Returns
+ *	pid of the demo
+ ********************************************************/
+static pid_t start_demo_process()
+{
+#if 0
+    // Fork off the demo
+    pid_t my_pid = fork();
+    if (my_pid != 0)
+	return (my_pid);
+
+    signal(SIGTERM, SIG_DFL);
+    signal(SIGINT, SIG_DFL);
+
+    // The arguements to the demo
+    const char* args[3] = {NULL, NULL, NULL};
+    int n_args = 0;
+    if (verbose) {
+	args[n_args] = "-v";
+	++n_args;
+    }
+    if (simulate) {
+	args[n_args] = "-s";
+	++n_args;
+    }
+
+    std::string demo_name = acme_config.get_demo_name();
+    switch (demo_name.at(0))
+    {
+	case 'l':
+	    if (access("./long-demo", X_OK) == 0)
+		execv("./long-demo", const_cast<char* const *>(args));
+	    else
+		execv("/home/garden/bin/long-demo", const_cast<char* const *>(args));
+	    die("execv failed");
+	case 's':
+	    if (access("./short-demo", X_OK) == 0)
+		execv("./short-demo", const_cast<char* const *>(args));
+	    else
+		execv("/home/garden/bin/short-demo", const_cast<char* const *>(args));
+	    die("execv failed");
+	case 'w':
+	    if (access("./wind-demo", X_OK) == 0)
+		execv("./wind-demo", const_cast<char* const *>(args));
+	    else
+		execv("/home/garden/bin/wind-demo", const_cast<char* const *>(args));
+	    die("execv failed");
+	default:
+	    die("Impossible demo type");
+    }
+#endif // 0
+    return (123);
+}
+
+/********************************************************
  * display_config -- Display configuration		*
  ********************************************************/
 static void display_conf(void)
@@ -447,7 +504,7 @@ static void arm_time(void)
 	    return;
 	}
     }
-    // The arm time as initeger
+    // The arm time as integer
     uint32_t arm_time = atol(arm_time_str.c_str());
     if (arm_time > 200) {
 	std::cout << "Number exceeds limit -- time unchanged\r" << std::endl;
@@ -456,6 +513,25 @@ static void arm_time(void)
     acme_config.set_arm_time(arm_time);
 }
 
+/**
+ * Stop the ongoing demonstration
+ *
+ * @param demo_pid The pid of the demo
+ */
+static void stop_demo(const pid_t /*demo_pid*/)
+{
+#if 0
+    std::cout << "Waiting for demonstration to finish\r" << std::endl;
+
+    if (kill(demo_pid, SIGTERM) != 0)
+	die("kill returned error");
+
+    if (waitpid(demo_pid, NULL, 0) == 0)
+	die("waitpid returned error");
+
+    std::cout << "Demonstration complete\r" << std::endl;
+#endif // 0
+}
 /**
  * Handle terminal input
  */

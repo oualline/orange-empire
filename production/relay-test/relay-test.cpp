@@ -89,6 +89,9 @@ int main(int argc, char* argv[])
 	    break;
 	switch (opt) {
 	    case 's':
+#ifdef RELAY_ACME
+		GpioRelay::Simulate = true;
+#endif // RELAY_ACME
 #ifdef RELAY_GARDEN
 		if (strchr(optarg, 'o') != nullptr)
 		    OrigRelay::Simulate = true;
@@ -116,20 +119,15 @@ int main(int argc, char* argv[])
 		exit(EXIT_FAILURE);
 	}
     }
-#ifdef RELAY_ACME
-    if (GpioRelay::Verbose)
-	openlog(nullptr, LOG_CONS, LOG_LOCAL0);
-    else
-	openlog(nullptr, 0, LOG_LOCAL0);
-#endif // RELAY_ACME
+    openlog("relay_test", LOG_PERROR, LOG_USER);
 
 #ifdef RELAY_ACME
     GpioRelay::RelaySetup();
 #endif // RELAY_ACME
 #ifdef RELAY_GARDEN
     OrigRelay::RelaySetup();
-    Saint1.Init(1);
-    Saint2.Init(0);
+    Saint1.Init();
+    Saint2.Init();
 #endif // RELAY_GARDEN
 
     while (1) {

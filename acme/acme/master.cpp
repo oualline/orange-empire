@@ -25,6 +25,13 @@
 
 config acme_config;	// The configuraiton
 
+// ### make common
+#if 0
+static int fb_fd;	// Frame buffer fd
+static void* fb_ptr;	// The FB data
+static const ssize_t FB_SIZE = 530432;	// Size of the frame buffer
+#endif // 0
+
 /********************************************************
  * die -- Output a message and die
  *
@@ -96,14 +103,80 @@ static pid_t start_acme_process()
     return (-1);	
 }
 /********************************************************
+<<<<<<< HEAD
+ * Display an image on the screen
+ *
+ * Parameters
+ * 	image The image to display
+ *********************************************************/
+#if 0
+void image(const char* const image)
+{
+    if (verbose)
+	std::cout << "Image " << image << std::endl;
+    std::ostringstream file;	// Command to execute
+    file << "cooked/" << image;
+
+    int in_fd = open(file.str().c_str(), O_RDONLY);
+    if (in_fd < 0)
+	die("Unable to open image file ");
+
+    if (read(in_fd, fb_ptr, FB_SIZE) != FB_SIZE)
+	die("Read of input file failed");
+
+    int code = msync(fb_ptr, FB_SIZE, 0);
+    if (code != 0)
+	die("msync failure");
+
+    close(in_fd);
+}
+#endif // 0
+
+/********************************************************
  * main_loop -- process everything for the outer loop
  ********************************************************/
 static void main_loop()
 {
+#if 1
     while (true) {
 	pid_t acme_pid = start_acme_process();
 	waitpid(acme_pid, nullptr, 0);
     }
+#else // 1
+    while (true)
+    {
+	/*
+	 * Active button
+	 * 	= 0 -- Off
+	 * 	= 1 -- On
+	 */
+	waitForInterrupt(GPIO_ACTIVE_PIN, -1);
+
+	// If we are not active, continue
+	if (digitalRead(GPIO_ACTIVE_PIN) == 0)
+	    continue;
+
+	if (verbose)
+	    std::cout << "Active turned on " << std::endl;
+
+	sleep(5);
+	// Debounce the switch
+	// If not active, continue
+	if (digitalRead(GPIO_ACTIVE_PIN) == 0)
+	    continue;
+
+	if (verbose)
+	    std::cout << "Active turned on really" << std::endl;
+
+	tv_on();
+	image("idle.fb");
+	
+    // Start the acme program -- get the pid
+    while (true) {
+	pid_t acme_pid = start_acme_process();
+	waitpid(acme_pid, nullptr, 0);
+    }
+#endif // 1
 }
 
 /********************************************************

@@ -8,8 +8,8 @@ struct RelayInfoStruct RelayInfo[] = {
 };
 
 #ifndef RELAY_ACME
-Saint Saint1;	// First saint relay
-Saint Saint2;	// Second saint relay
+Saint Saint1(1);	// First saint relay
+Saint Saint2(0);	// Second saint relay
 #endif // RELAY_ACME
 
 
