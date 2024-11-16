@@ -16,14 +16,6 @@ SRCS= \
 CFLAGS=-DRELAY_ACME -g -Wall -Wextra -std=c++2a \
     -I../../production/relay-test/ 
 
-all: all-off acme master long-demo short-demo wind-demo bell-diag conf ir
-
-ir: ir.cpp
-	g++ $(CFLAGS) -DTEST -o ir ir.cpp -lpthread
-
-CFLAGS=-DRELAY_ACME -g -Wall -Wextra -std=c++2a \
-    -I../../production/relay-test/ 
-
 all: all-off acme master bell-diag conf ir
 
 ir: ir.cpp
@@ -121,8 +113,6 @@ install: acme master wind-demo short-demo long-demo setup.sh first.sh acme.conf 
 
 clean:
 	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag conf ir
-<<<<<<< HEAD
-=======
 
 relay.d: ../../production/relay-test/relay.cpp 
 	g++ $(CFLAGS) -MM $*.cpp > $*.d
