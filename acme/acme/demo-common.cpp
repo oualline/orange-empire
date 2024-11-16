@@ -29,8 +29,6 @@
 #include "buttons.h"
 #include "demo-common.h"
 
-bool verbose = false;		// Chatter
-bool simulate = false;		// Do not do the work
 static bool no_button = false;	// Do not wait for button
 
 config acme_config;	// The configuraiton
