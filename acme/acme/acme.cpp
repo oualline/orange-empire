@@ -652,9 +652,8 @@ void cycle(const unsigned int time)
  */
 static void process_ir()
 {
-    // Only start if we get the on command
-    if (ir_get_command() != IR_CMD::TURN_ON_IR)
-	return;
+    // The first command turns it on
+    ir_get_command();
 
     system("clear");
     std::cout << "IR control active\r" << std::endl;
