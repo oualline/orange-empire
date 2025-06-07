@@ -22,6 +22,8 @@ enum class IR_CMD {
     BROADWAY,		///< Broadway green, alpine red
     ALL_STOP,		///< Everyone stop
 
+    LONG_DEMO,		///< Perform the long demo
+
     COMMAND_NONE,	///< Could not decode command
 };
 static const time_t IR_POWER_TIMEOUT = (60 * 60);	// IR timeout in seconds

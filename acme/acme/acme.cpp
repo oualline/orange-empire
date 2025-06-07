@@ -265,63 +265,6 @@ static void diagnostic(void)
 }
 
 /********************************************************
- * Starts the demo process and returns the pid of it
- *
- * Returns
- *	pid of the demo
- ********************************************************/
-static pid_t start_demo_process()
-{
-#if 0
-    // Fork off the demo
-    pid_t my_pid = fork();
-    if (my_pid != 0)
-	return (my_pid);
-
-    signal(SIGTERM, SIG_DFL);
-    signal(SIGINT, SIG_DFL);
-
-    // The arguements to the demo
-    const char* args[3] = {NULL, NULL, NULL};
-    int n_args = 0;
-    if (verbose) {
-	args[n_args] = "-v";
-	++n_args;
-    }
-    if (simulate) {
-	args[n_args] = "-s";
-	++n_args;
-    }
-
-    std::string demo_name = acme_config.get_demo_name();
-    switch (demo_name.at(0))
-    {
-	case 'l':
-	    if (access("./long-demo", X_OK) == 0)
-		execv("./long-demo", const_cast<char* const *>(args));
-	    else
-		execv("/home/garden/bin/long-demo", const_cast<char* const *>(args));
-	    die("execv failed");
-	case 's':
-	    if (access("./short-demo", X_OK) == 0)
-		execv("./short-demo", const_cast<char* const *>(args));
-	    else
-		execv("/home/garden/bin/short-demo", const_cast<char* const *>(args));
-	    die("execv failed");
-	case 'w':
-	    if (access("./wind-demo", X_OK) == 0)
-		execv("./wind-demo", const_cast<char* const *>(args));
-	    else
-		execv("/home/garden/bin/wind-demo", const_cast<char* const *>(args));
-	    die("execv failed");
-	default:
-	    die("Impossible demo type");
-    }
-#endif // 0
-    return (123);
-}
-
-/********************************************************
  * display_config -- Display configuration		*
  ********************************************************/
 static void display_conf(void)
@@ -514,25 +457,6 @@ static void arm_time(void)
 }
 
 /**
- * Stop the ongoing demonstration
- *
- * @param demo_pid The pid of the demo
- */
-static void stop_demo(const pid_t /*demo_pid*/)
-{
-#if 0
-    std::cout << "Waiting for demonstration to finish\r" << std::endl;
-
-    if (kill(demo_pid, SIGTERM) != 0)
-	die("kill returned error");
-
-    if (waitpid(demo_pid, NULL, 0) == 0)
-	die("waitpid returned error");
-
-    std::cout << "Demonstration complete\r" << std::endl;
-#endif // 0
-}
-/**
  * Handle terminal input
  */
 static void process_terminal(void)
@@ -646,9 +570,76 @@ void cycle(const unsigned int time)
 }
 
 /**
+ * Perform a long demo of the ACME.
+ * Day,evening,night,late night
+ */
+static void LongDemo(void)
+{
+    // Day
+    h1.lights_off();
+    h2.lights_off();
+    for (int i = 0; i < 2; ++i)
+    {
+	ding_both();
+	h2.stop(head::SIGNAL_HOW::ARMS_ONLY, acme_config.get_h2_arms());
+	sleep(2);
+	h1.go(head::SIGNAL_HOW::ARMS_ONLY, acme_config.get_h1_arms());
+	sleep(5);
+
+	ding_both();
+	h1.stop(head::SIGNAL_HOW::ARMS_ONLY, acme_config.get_h1_arms());
+	sleep(2);
+	h2.go(head::SIGNAL_HOW::ARMS_ONLY, acme_config.get_h2_arms());
+	sleep(5);
+    }
+    h1.stop(head::SIGNAL_HOW::ARMS_ONLY, acme_config.get_h1_arms());
+    h2.go(head::SIGNAL_HOW::ARMS_ONLY, acme_config.get_h2_arms());
+
+    for (int i = 0; i < 2; ++i)
+    {
+	ding_both();
+	h2.stop(head::SIGNAL_HOW::AS_CONF, acme_config.get_h2_arms());
+	sleep(2);
+	h1.go(head::SIGNAL_HOW::AS_CONF, acme_config.get_h1_arms());
+	sleep(5);
+
+	ding_both();
+	h1.stop(head::SIGNAL_HOW::AS_CONF, acme_config.get_h1_arms());
+	sleep(2);
+	h2.go(head::SIGNAL_HOW::AS_CONF, acme_config.get_h2_arms());
+	sleep(5);
+    }
+    // Night
+    h1.fold_arms();
+    h2.fold_arms();
+    for (int i = 0; i < 2; ++i)
+    {
+	ding_both();
+	h2.stop(head::SIGNAL_HOW::LIGHTS_ONLY, acme_config.get_h2_arms());
+	sleep(2);
+	h1.go(head::SIGNAL_HOW::LIGHTS_ONLY, acme_config.get_h1_arms());
+	sleep(5);
+
+	ding_both();
+	h1.stop(head::SIGNAL_HOW::LIGHTS_ONLY, acme_config.get_h1_arms());
+	sleep(2);
+	h2.go(head::SIGNAL_HOW::LIGHTS_ONLY, acme_config.get_h2_arms());
+	sleep(5);
+    }
+    h1.lights_off();
+    h2.lights_off();
+
+    // Flashing late at night
+    for (int i = 0; i < 10; ++i)
+    {
+	flash_both();
+	sleep(1);
+    }
+    set_state(MANUAL_STATE::A_STOP_B_GO, false);
+}
+
+/**
  * Handle ir control
- *
- * @param demo_pid Pid of the demo process
  */
 static void process_ir()
 {
@@ -707,6 +698,9 @@ static void process_ir()
 		break;
 	    case IR_CMD::ALL_STOP:
 		set_state(MANUAL_STATE::A_STOP_B_STOP, false);
+		break;
+	    case IR_CMD::LONG_DEMO:
+		LongDemo();
 		break;
 
 	    case IR_CMD::COMMAND_NONE:

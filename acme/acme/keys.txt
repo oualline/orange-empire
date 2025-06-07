@@ -1,0 +1,71 @@
+Command keys
+
+Small rectangle remote
+
+    {"mp3/KEY_CHANNELDOWN",    IR_CMD::TURN_OFF_IR},
+    {"mp3/KEY_CHANNEL",        IR_CMD::TURN_OFF_IR},
+    {"mp3/KEY_CHANNELUP",      IR_CMD::TURN_OFF_IR},
+
+    {"mp3/KEY_PREVIOUS",       IR_CMD::TURN_ON_IR},
+    {"mp3/KEY_NEXT",           IR_CMD::TURN_ON_IR},
+    {"mp3/KEY_PLAY",           IR_CMD::TURN_ON_IR},
+
+    {"mp3/KEY_VOLUMEDOWN",     IR_CMD::DING_ONCE},
+    {"mp3/KEY_VOLUMEUP",       IR_CMD::DING_THREE},
+    {"mp3/KEY_EQUAL",          IR_CMD::DING_SHAVE},
+
+    {"mp3/KEY_0",              IR_CMD::CYCLE_10},
+    {"mp3/KEY_LEFTSHIFT",      IR_CMD::CYCLE_10},
+    {"mp3/KEY_RIGHTSHIFT",     IR_CMD::CYCLE_10},
+
+    {"mp3/KEY_1",              IR_CMD::CYCLE_20},
+    {"mp3/KEY_2",              IR_CMD::CYCLE_20},
+    {"mp3/KEY_3",              IR_CMD::CYCLE_20},
+
+    {"mp3/KEY_4",              IR_CMD::CYCLE_30},
+    {"mp3/KEY_5",              IR_CMD::CYCLE_30},
+    {"mp3/KEY_6",              IR_CMD::CYCLE_30},
+
+    {"mp3/KEY_7",              IR_CMD::ALPINE},
+    {"mp3/KEY_8",              IR_CMD::BROADWAY},
+    {"mp3/KEY_9",              IR_CMD::ALL_STOP},
+
+GE Universal
+
+    {"ge1/KEY_POWER",     IR_CMD::TURN_OFF_IR},
+
+    {"ge1/KEY_REWIND",    IR_CMD::LONG_DEMO},
+    {"ge1/KEY_PLAY",      IR_CMD::LONG_DEMO},
+    {"ge1/KEY_FASTFORWARD", IR_CMD::LONG_DEMO},
+
+    {"ge1/KEY_RECORD",    IR_CMD::DING_ONCE},
+    {"ge1/KEY_PAUSE",     IR_CMD::DING_THREE},
+    {"ge1/KEY_STOP",      IR_CMD::DING_SHAVE},
+
+    {"ge1/KEY_F1",        IR_CMD::TURN_ON_IR},	// Input key
+    {"ge1/KEY_VOLUMEUP",  IR_CMD::CYCLE_30},
+
+    {"ge1/KEY_CHANNELUP", IR_CMD::CYCLE_20},
+    {"ge1/KEY_CHANNELDOWN", IR_CMD::DING_SHAVE},
+    {"ge1/KEY_OK",        IR_CMD::DING_SHAVE},
+
+    {"ge1/KEY_INFO",      IR_CMD::CYCLE_10},
+    {"ge1/KEY_VOLUMEDOWN",IR_CMD::CYCLE_10},
+    {"ge1/KEY_PREVIOUS",  IR_CMD::CYCLE_10},
+
+    {"ge1/KEY_1",         IR_CMD::CYCLE_20},
+    {"ge1/KEY_2",         IR_CMD::CYCLE_20},
+    {"ge1/KEY_3",         IR_CMD::CYCLE_20},
+
+    {"ge1/KEY_4",         IR_CMD::CYCLE_30},
+    {"ge1/KEY_5",         IR_CMD::CYCLE_30},
+    {"ge1/KEY_6",         IR_CMD::CYCLE_30},
+
+    {"ge1/KEY_7",         IR_CMD::ALPINE},
+    {"ge1/KEY_8",         IR_CMD::BROADWAY},
+    {"ge1/KEY_9",         IR_CMD::ALL_STOP},
+
+    {"ge1/KEY_DOT",       IR_CMD::DING_SHAVE},
+    {"ge1/KEY_0",         IR_CMD::DING_SHAVE},
+    {"ge1/KEY_ENTER",     IR_CMD::DING_SHAVE},
+    {"",                  IR_CMD::COMMAND_NONE}

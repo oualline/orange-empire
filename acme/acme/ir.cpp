@@ -262,9 +262,9 @@ static const actionMap keyToAction = {
     // GE Universal
     {"ge1/KEY_POWER",     IR_CMD::TURN_OFF_IR},
 
-    {"ge1/KEY_REWIND",    IR_CMD::CYCLE_10},
-    {"ge1/KEY_PLAY",      IR_CMD::CYCLE_10},
-    {"ge1/KEY_FASTFORWARD", IR_CMD::CYCLE_10},
+    {"ge1/KEY_REWIND",    IR_CMD::LONG_DEMO},
+    {"ge1/KEY_PLAY",      IR_CMD::LONG_DEMO},
+    {"ge1/KEY_FASTFORWARD", IR_CMD::LONG_DEMO},
 
     {"ge1/KEY_RECORD",    IR_CMD::DING_ONCE},
     {"ge1/KEY_PAUSE",     IR_CMD::DING_THREE},
@@ -296,7 +296,7 @@ static const actionMap keyToAction = {
     {"ge1/KEY_DOT",       IR_CMD::DING_SHAVE},
     {"ge1/KEY_0",         IR_CMD::DING_SHAVE},
     {"ge1/KEY_ENTER",     IR_CMD::DING_SHAVE},
-    {"",                       IR_CMD::COMMAND_NONE}
+    {"",                  IR_CMD::COMMAND_NONE}
 };
 
 static std::map<IR_CMD, std::string> cmdToStr = {
