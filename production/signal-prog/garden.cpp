@@ -1,4 +1,4 @@
-#define LOW_NOISE // Not quite working
+#undef LOW_NOISE // Not quite working
 /*
  * Run the signal garden.
  *
@@ -15,6 +15,7 @@
 #include <map>
 #include <sstream>
 #include <mutex>
+#include <memory>
 
 #include <cstdio>
 
@@ -40,9 +41,9 @@
 #include <unistd.h>
 #include <sys/poll.h>
 
-#include <wiringPi.h>
 
 #include "relay.h"
+#include "gpio.h"
 #include "device.h"
 #include "button.h"
 
@@ -55,7 +56,9 @@ static bool debug = false;	// Do not go into background
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
 // Silent Swtich
-static const int SILENT_SWITCH = 7;	// GPIO for silence
+static const char* const SILENT_SWITCH = "GPIO18";	// GPIO for silence
+static GpioPin SilentGPIO(SILENT_SWITCH);		// The pin for silence
+						
 // H2 Signal
 static const int H2_WAIT = 5;	// Turn lunar for 5 seconds
 
@@ -72,13 +75,13 @@ static const int C3_WAIT = 5;	// Wait five seconds between changes
 
 // Wig Wag / Bell wait
 static const int WW_WAIT = 15;	// Longer time for wig wag
-static const int BELL_WAIT = 1;	// Shorter time for bells
+static const int BELL_WAIT = 2;	// Shorter time for bells
 static const time_t AFTER_BELL = 15;	// Sleep after ringing bell
 static const time_t AFTER_WW = 15;	// Sleep after ringing doing wig wag
 
 
 // Noise reduction wait
-static const int NOISE_WAIT = 5;	// 10 seconds each noise reduction step
+static const int NOISE_WAIT = 5;	// 5 seconds each noise reduction step
 
 
 typedef void *(*thread_function) (void *);
@@ -102,6 +105,7 @@ enum class HANDLER_ID {
     HANDLE_ROUND,	// Big round signal
     HANDLE_CAR,		// Track car indicator
 
+    HANDLE_NOISE,	// Noise supression function
     HANDLE_LAST		// Last handler (not a real item)
 };
 // Names of the buttons listed above (must stay sinked).
@@ -151,12 +155,11 @@ struct handler_info {
 };
 
 #ifdef LOW_NOISE
-static const int SWITCH_LOW_NOISE = 27;	// The number of the "Low sound" switch
+static const int SWITCH_LOW_NOISE = 1;	// The number of the "Low sound" switch
 
 static volatile bool LowNoiseActive = false;	// Are we in the low noise routine
-
-static void LowNoiseStart();		// Start the low noise stuff
-static void LowNoiseStop();		// Stop the low noise stuff
+#else // LOW_NOISE
+static const bool LowNoiseActive = false;		// We don't have low noise
 #endif // LOW_NOISE
 
 // Are the signals under control of the low noise function
@@ -199,6 +202,11 @@ static void* handle_bell(void* const me_v);
 static void* handle_arm(void* const me_v);
 static void* handle_griswald(void* const me_v);
 static void* handle_round(void* const me_v);
+#ifdef LOW_NOISE
+static void* handle_noise(void* const me_v);
+#else // LOW_NOISE
+static void* handle_noise(void* const /*me_v*/){ return (nullptr);}
+#endif // LOW_NOISE
 /*
  * Array containing all the signal handlers 
  */
@@ -254,7 +262,12 @@ static struct handler_info handler_array[] = {
 	"car",
 	HANDLER_ID::HANDLE_CAR
     }, {
-	NULL,			// 10
+	handle_noise,		// 10
+	{{0}},
+	"noise",
+	HANDLER_ID::HANDLE_NOISE
+    }, {
+	NULL,			// 11
 	{{0}},
 	"End Of List",
 	HANDLER_ID::HANDLE_LAST
@@ -284,7 +297,9 @@ static std::string push(HANDLER_ID id)
  */
 static void relay(const char* const ThreadName, const RELAY_NAME Relay, const RELAY_STATE State)
 {
-    RelayInfo[static_cast<unsigned int>(Relay)].FunctPtr(ThreadName, State);
+    // Get the id of the pin in the module
+    auto ModuleId = RelayInfo[static_cast<unsigned int>(Relay)].ModuleId;
+    RelayInfo[static_cast<unsigned int>(Relay)].FunctPtr(ThreadName, ModuleId, State);
 }
 /*
  * handle_h2 -- Handle the h2 signal
@@ -341,7 +356,7 @@ static void generic_ww(
 	    syslog(LOG_ERR, "%s: ERROR: Semaphore failed -- abort ", me->name);
 	    exit(8);
 	}
-	if (digitalRead(SILENT_SWITCH) == 0) {
+	if (SilentGPIO.Get()) {
 	    continue;
 	}
 #ifdef LOW_NOISE
@@ -445,8 +460,9 @@ static void* handle_arm(void* me_v)
 	    syslog(LOG_ERR, "arm: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
-	if (digitalRead(SILENT_SWITCH) != 0) 
+	if (!SilentGPIO.Get()) {
 	    relay(me->name, RELAY_NAME::XING_BELL, RELAY_STATE::RELAY_ON);
+	}
 	relay(me->name, RELAY_NAME::XING_LIGHT, RELAY_STATE::RELAY_ON);
 	relay(me->name, RELAY_NAME::XING_ARM, RELAY_STATE::RELAY_OFF);
 	sleep(XING_WAIT);
@@ -1247,13 +1263,6 @@ int main(int argc, char *argv[])
 	    std::cerr << "Extra arguements on the command line" << std::endl;
 	    exit(EXIT_FAILURE);
 	}
-	wiringPiSetup();	// Setup the GPI
-	pinMode(SILENT_SWITCH, INPUT);
-	pullUpDnControl(SWITCH_LOW_NOISE, PUD_DOWN) ;
-#ifdef LOW_NOISE
-	pinMode(SWITCH_LOW_NOISE, INPUT);
-	pullUpDnControl(SWITCH_LOW_NOISE, PUD_UP) ;
-#endif // LOW_NOISE
 
 	// Open up the syslog system
 	openlog("garden", stdout_log ? LOG_PERROR : 0, LOG_USER); 

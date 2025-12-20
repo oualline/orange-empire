@@ -1,10 +1,13 @@
+#ifdef RELAY_ACME
+#include "gpio-relay.h"
+#endif // RELAY_ACME
 #include "relay.h"
 
 struct RelayInfoStruct RelayInfo[] = {
-#define D(A, B, C, D) {B, C, D}
+#define D(P1, P2, P3, P4, P5) {P2, P3, P4, P5}
     RELAY_LIST
 #undef D
-    {nullptr, '\0', nullptr}
+    {nullptr, '\0', nullptr, RELAY_NONE}
 };
 
 #ifndef RELAY_ACME

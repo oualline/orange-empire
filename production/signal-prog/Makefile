@@ -47,12 +47,13 @@ button_avr: button_avr.cpp device.h button.h
 GARDEN_SRC=garden.cpp 			\
     ../relay-test/orig-relay.cpp	\
     ../relay-test/relay.cpp		\
+    ../relay-test/gpio.cpp		\
     ../relay-test/saint-relay.cpp	\
 
 garden: garden.cpp $(GARDEN_SRC) ../relay-test/relay.h \
         ../relay-test/orig-relay.h \
         ../relay-test/saint-relay.h device.h button.h
-	$(CXX) $(CXXFLAGS) -DRELAY_GARDEN -I../relay-test -o garden $(GARDEN_SRC) -lrt -lpthread -lwiringPi -lftdi1
+	$(CXX) $(CXXFLAGS) -DRELAY_GARDEN -I../relay-test -o garden $(GARDEN_SRC) -lrt -lpthread -lgpiodcxx -lftdi1
 
 process-key: process-key.cpp
 	$(CXX) $(CXXFLAGS) -o process-key process-key.cpp
@@ -61,7 +62,7 @@ read-key: read-key.cpp
 	$(CXX) $(CXXFLAGS) -o read-key read-key.cpp
 
 ding: ding.cpp
-	$(CXX) $(CXXFLAGS) -o ding ding.cpp -lwiringPi
+	$(CXX) $(CXXFLAGS) -o ding ding.cpp -lgpiodcxx
 
 clean:
 	rm -f $(PROGS)

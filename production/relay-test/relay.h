@@ -58,48 +58,46 @@ class RelayError: public std::exception {
 	}
 };
 
-#define GPIO(x)   [](auto ThreadName, auto state)->void {GpioRelay::Relay(ThreadName,x, state);}
-#define ORIG(x)   [](auto ThreadName, auto state)->void {OrigRelay::Relay(ThreadName,x, state);}
-#define SAINT1(x) [](auto ThreadName, auto state)->void {Saint1.SetRelay(ThreadName, x, state);}
-#define SAINT2(x) [](auto ThreadName, auto state)->void {Saint2.SetRelay(ThreadName, x, state);}
-
 #ifdef RELAY_GARDEN
 /* Cute trick to generate relay data in a variety of different ways */
 #define RELAY_LIST 	                                                           \
-    D(R3_RED,     "a) 3 Round Red",            'a', ORIG(0)), /* [0] Original */   \
-    D(R3_YELLOW,  "b) 3 Round Yellow",         'b', ORIG(1)), /* [1] Original */   \
-    D(R3_GREEN,   "c) 3 Round Green",          'c', ORIG(2)), /* [2] Original */   \
-    D(TS_LEFT,    "d) Track Semaphore Left",   'd', ORIG(3)), /* [3] Original */   \
-    D(TS_RIGHT,   "e) Track Semaphore Right",  'e', ORIG(4)), /* [4] Original */   \
-    D(DOTS,       "f) Dots",                   'f', ORIG(5)), /* [5] Original */   \
-    D(G_LIGHTS,   "g) Griswold Lights",        'g', ORIG(6)), /* [6] Original */   \
-    D(WHITE,      "h) White",                  'h', ORIG(7)), /* [7] Original */   \
-    D(VLB_GREEN,  "i) VLB Green",              'i', ORIG(8)), /* [8] Original */   \
-    D(VLB_YELLOW, "j) VLB Yellow",             'j', ORIG(9)), /* [9] Original */   \
-    D(OPEN_K,     "k) Open",                   'k', ORIG(10)), /* [10] Original */ \
-    D(VLB_RED,    "l) VLB Red",                'l', ORIG(11)), /* [11] Original */ \
-    D(T_GREEN,    "m) Tall Green",             'm', ORIG(12)), /* [14] Original */ \
-    D(T_YELLOW,   "n) Tall Yellow",            'n', ORIG(13)), /* [13] Original */ \
-    D(T_RED,      "o) Tall Red",               'o', ORIG(14)), /* [14] Original */ \
-    D(H2,         "p) H2",                     'p', ORIG(15)), /* [15] Original */ \
+    D(R3_RED,     "a) 3 Round Red",            'a', OrigRelay::Relay, 0), /* [0] Original */   \
+    D(R3_YELLOW,  "b) 3 Round Yellow",         'b', OrigRelay::Relay, 1), /* [1] Original */   \
+    D(R3_GREEN,   "c) 3 Round Green",          'c', OrigRelay::Relay, 2), /* [2] Original */   \
+    D(TS_LEFT,    "d) Track Semaphore Left",   'd', OrigRelay::Relay, 3), /* [3] Original */   \
+    D(TS_RIGHT,   "e) Track Semaphore Right",  'e', OrigRelay::Relay, 4), /* [4] Original */   \
+    D(DOTS,       "f) Dots",                   'f', OrigRelay::Relay, 5), /* [5] Original */   \
+    D(G_LIGHTS,   "g) Griswold Lights",        'g', OrigRelay::Relay, 6), /* [6] Original */   \
+    D(WHITE,      "h) White",                  'h', OrigRelay::Relay, 7), /* [7] Original */   \
+    D(VLB_GREEN,  "i) VLB Green",              'i', OrigRelay::Relay, 8), /* [8] Original */   \
+    D(VLB_YELLOW, "j) VLB Yellow",             'j', OrigRelay::Relay, 9), /* [9] Original */   \
+    D(OPEN_K,     "k) Open",                   'k', OrigRelay::Relay, 10), /* [10] Original */ \
+    D(VLB_RED,    "l) VLB Red",                'l', OrigRelay::Relay, 11), /* [11] Original */ \
+    D(T_GREEN,    "m) Tall Green",             'm', OrigRelay::Relay, 12), /* [14] Original */ \
+    D(T_YELLOW,   "n) Tall Yellow",            'n', OrigRelay::Relay, 13), /* [13] Original */ \
+    D(T_RED,      "o) Tall Red",               'o', OrigRelay::Relay, 14), /* [14] Original */ \
+    D(H2,         "p) H2",                     'p', OrigRelay::Relay, 15), /* [15] Original */ \
                                                                                    \
-    D(W3_COMMON, "1) 3W Common", '1', SAINT2(1)), /* [5] 3W Common */              \
-    D(SAINT_1_2, "2) Saint 1.2", '2', SAINT2(2)), /* [2] TODO: Saint */            \
-    D(SAINT_1_3, "3) Saint 1.3", '3', SAINT2(3)), /* [3] TODO: Saint */            \
-    D(SAINT_1_4, "4) Saint 1.4", '4', SAINT2(4)), /* [4] TODO: Saint */            \
-    D(SAINT_1_5, "5) Dead",      '5', SAINT2(5)), /* [5] Dead */                   \
-    D(W3_RED,    "6) 3W Red",    '6', SAINT2(6)), /* [6] 3W Red */                 \
-    D(W3_YELLOW, "7) 3W Yellow", '7', SAINT2(7)), /* [7] 3W Yellow */              \
-    D(W3_GREEN,  "8) 3W Green",  '8', SAINT2(8)), /* [8] 3W Green */               \
+    D(W3_COMMON, "1) 3W Common", '1', Saint2Relay, 1), /* [5] 3W Common */              \
+    D(SAINT_1_2, "2) Saint 1.2", '2', Saint2Relay, 2), /* [2] TODO: Saint */            \
+    D(SAINT_1_3, "3) Saint 1.3", '3', Saint2Relay, 3), /* [3] TODO: Saint */            \
+    D(SAINT_1_4, "4) Saint 1.4", '4', Saint2Relay, 4), /* [4] TODO: Saint */            \
+    D(SAINT_1_5, "5) Dead",      '5', Saint2Relay, 5), /* [5] Dead */                   \
+    D(W3_RED,    "6) 3W Red",    '6', Saint2Relay, 6), /* [6] 3W Red */                 \
+    D(W3_YELLOW, "7) 3W Yellow", '7', Saint2Relay, 7), /* [7] 3W Yellow */              \
+    D(W3_GREEN,  "8) 3W Green",  '8', Saint2Relay, 8), /* [8] 3W Green */               \
                                                                                    \
-    D(LWW,        "A) LWW",       'A', SAINT1(1)), /* [1] Lower wig wag */         \
-    D(BELL,       "B) BELL",      'B', SAINT1(2)), /* [2] Xing bel */              \
-    D(GRISWALD,   "C) Griswald",  'C', SAINT1(3)), /* [3] Griswald */              \
-    D(UWW,        "D) UWW",       'D', SAINT1(4)), /* [4] Upper wig wag */         \
-    D(SAINT_2_5,  "E)Sait 2.5",   'E', SAINT1(5)), /* [5] TODO: Saint */           \
-    D(XING_ARM,   "F)Xing Arm",   'F', SAINT1(6)), /* [6] xing arm */              \
-    D(XING_LIGHT, "G)Xing Light", 'G', SAINT1(7)), /* [7] xing light */            \
-    D(XING_BELL,  "H)Xing Bell",  'H', SAINT1(8)), /* [8] xing bell */             \
+    D(LWW,        "A) LWW",       'A', Saint1Relay, 1), /* [1] Lower wig wag */         \
+    D(BELL,       "B) BELL",      'B', Saint1Relay, 2), /* [2] Xing bel */              \
+    D(GRISWALD,   "C) Griswald",  'C', Saint1Relay, 3), /* [3] Griswald */              \
+    D(UWW,        "D) UWW",       'D', Saint1Relay, 4), /* [4] Upper wig wag */         \
+    D(SAINT_2_5,  "E)Sait 2.5",   'E', Saint1Relay, 5), /* [5] TODO: Saint */           \
+    D(XING_ARM,   "F)Xing Arm",   'F', Saint1Relay, 6), /* [6] xing arm */              \
+    D(XING_LIGHT, "G)Xing Light", 'G', Saint1Relay, 7), /* [7] xing light */            \
+    D(XING_BELL,  "H)Xing Bell",  'H', Saint1Relay, 8), /* [8] xing bell */             \
+
+typedef const unsigned int RelayModuleId;	// How we identify a relay
+#define RELAY_NONE   99	// A relay id for no relay
 
 #endif // RELAY_GARDEN
 
@@ -108,26 +106,25 @@ class RelayError: public std::exception {
  *
  * SSR Solid state relay number (Dir=directional relay)
  * GPIO Gpio pin as marked on hat
- * BCM Broadcom ping as required by Wiring PI
  * Header Acme header number / Mot=motor relay
  * Usage  What it's used for
  *
- * SSR	GPIO	BCM	Header	Usage
- * S11	io26	25	Mot 	H1/m
- * S12	io12	26	Fold	H1/4
- * S13	io22	23	Green	H1/6	
- * S14	io21	29	Bell	H1/7
- * S15	io27	2	Yellow	H1/8
- * S16	io13	3	Red	H1/9	
- * Dir	io17	0 	Dir	H1/d
+ * SSR	GPIO	Header	Usage
+ * S11	io26	Mot 	H1/m
+ * S12	io12	Fold	H1/4
+ * S13	io22	Green	H1/6	
+ * S14	io21	Bell	H1/7
+ * S15	io27	Yellow	H1/8
+ * S16	io13	Red	H1/9	
+ * Dir	io17	Dir	H1/d
  *
- * S21	io16	27	Red	H2/9 	-- 25/6
- * S22	io6	22	Yellow	H2/8
- * S23	io5	21	Bell	H2/7 
- * S24	io25	6	Green	H2/6 	-- 16/27
- * S25	io24	5	Fold	H2/4
- * S26	io19	24	Motor
- * Dir	io23	4	Direction
+ * S21	io16	Red	H2/9 	-- 25/6
+ * S22	io6	Yellow	H2/8
+ * S23	io5	Bell	H2/7 
+ * S24	io25	Green	H2/6 	-- 16/27
+ * S25	io24	Fold	H2/4
+ * S26	io19	Motor   H2/m
+ * Dir	io23	Direction H2/d
  *
  * Lights on board
  *  V  0  x  x  x  14 b  b (14=blue)
@@ -136,25 +133,28 @@ class RelayError: public std::exception {
  *  R  B  B  x  2  29 23 25
  */
 #ifdef RELAY_ACME
-#define RELAY_LIST 	                                                                  \
-    D(H1_MOTOR_POWER, "m) H1: Motor Power", 'm', GPIO(25)),    /*[0] H1/m Motor Power     */ \
-    D(H1_MOTOR_DIR,   "d) H1: Motor Dir.",  'd', GPIO(0)),     /*[1] H1/d Motor Direction */ \
-    D(H1_FOLD,        "f) H1: Fold",        'f', GPIO(26)),    /*[2] H1/4: Fold           */ \
-    D(H1_GREEN,       "g) H1: Green",       'g', GPIO(23)),    /*[3] H1/6: Green          */ \
-    D(H1_YELLOW,      "y) H1: Yellow",      'y', GPIO(2)),     /*[4] H1/8: Yellow         */ \
-    D(H1_RED,         "r) H1: Red",         'r', GPIO(3)),     /*[5] H1/9: Red            */ \
-    D(H1_BELL,        "b) H1: Bell",        'b', GPIO(29)),    /*[6] H1/7: Bell           */ \
-								     	                  \
-                                                                                          \
-    D(H2_MOTOR_POWER, "M) H2: Motor Power", 'M', GPIO(24)),     /* H2/d: Motor Power   */ \
-    D(H2_MOTOR_DIR,   "D) H2: Motor Dir.",  'D', GPIO(4)),      /* H2/m: Motor Dir     */ \
-    D(H2_FOLD,        "F) H2: Fold",        'F', GPIO(5)),	/* H2/4: Fold          */ \
-    D(H2_GREEN,       "G) H2: Green",       'G', GPIO(6)),	/* H2/6: Green         */ \
-    D(H2_YELLOW,      "Y) H2: Yellow",      'Y', GPIO(22)),	/* H2/9: Yellow        */ \
-    D(H2_RED,         "R) H2: Red",         'R', GPIO(27)),	/* H2/8: Red           */ \
-    D(H2_BELL,        "B) H2: Bell",        'B', GPIO(21)),	/* H2/7: Bell          */ 
+#define RELAY_LIST                                                                         \
+    D(H1_MOTOR_POWER, "m) H1: Motor Power", 'm', GpioRelay::Relay, "GPIO26"),  /*[0] H1/m Motor Power     */ \
+    D(H1_MOTOR_DIR,   "d) H1: Motor Dir.",  'd', GpioRelay::Relay, "GPIO17"),  /*[1] H1/d Motor Direction */ \
+    D(H1_FOLD,        "f) H1: Fold",        'f', GpioRelay::Relay, "GPIO12"),  /*[2] H1/4: Fold           */ \
+    D(H1_GREEN,       "g) H1: Green",       'g', GpioRelay::Relay, "GPIO13"),  /*[3] H1/6: Green          */ \
+    D(H1_YELLOW,      "y) H1: Yellow",      'y', GpioRelay::Relay, "GPIO27"),  /*[4] H1/8: Yellow         */ \
+    D(H1_RED,         "r) H1: Red",         'r', GpioRelay::Relay, "GPIO22"),  /*[5] H1/9: Red            */ \
+    D(H1_BELL,        "b) H1: Bell",        'b', GpioRelay::Relay, "GPIO21"),  /*[6] H1/7: Bell           */ \
+                                                                                           \
+                                                                                           \
+    D(H2_MOTOR_POWER, "M) H2: Motor Power", 'M', GpioRelay::Relay, "GPIO19"),  /* H2/d: Motor Power   */     \
+    D(H2_MOTOR_DIR,   "D) H2: Motor Dir.",  'D', GpioRelay::Relay, "GPIO23"),  /* H2/m: Motor Dir     */     \
+    D(H2_FOLD,        "F) H2: Fold",        'F', GpioRelay::Relay, "GPIO24"),  /* H2/4: Fold          */     \
+    D(H2_GREEN,       "G) H2: Green",       'G', GpioRelay::Relay, "GPIO25"),  /* H2/6: Green         */     \
+    D(H2_YELLOW,      "Y) H2: Yellow",      'Y', GpioRelay::Relay, "GPIO6"),   /* H2/9: Yellow        */     \
+    D(H2_RED,         "R) H2: Red",         'R', GpioRelay::Relay, "GPIO16"),  /* H2/8: Red           */     \
+    D(H2_BELL,        "B) H2: Bell",        'B', GpioRelay::Relay, "GPIO5"),   /* H2/7: Bell          */ 
 
 #define LAST_RELAY H2_BELL
+
+#define RELAY_NONE   nullptr	// A relay id for no relay
+typedef const char* const RelayModuleId;	// How we identify a relay
 
 #endif // RELAY_ACME
 
@@ -172,20 +172,21 @@ class RelayError: public std::exception {
 
 // Relay assignments
 enum class RELAY_NAME {
-#define D(A, B, C, D) A
+#define D(P1, P2, P3, P4, P5) P1
     RELAY_LIST
 #undef D
 };
 
 // Function to call to turn a realy on or off
-typedef void RelayFunct(const char* const ThreadName, const RELAY_STATE OnOff);
+typedef void RelayFunct(const char* const ThreadName, RelayModuleId ModuleId, const RELAY_STATE OnOff);
 /**
  * Information and how to use a single relay
  */
 struct RelayInfoStruct {
     const char* const name;	// Name of the relay
-    const char id;		// Character id of the device
+    const char RelayChar;	// Character id of the device
     RelayFunct* FunctPtr;	// Relay on/off command
+    RelayModuleId ModuleId;	// Id given to the module
 };
 // Information about the various relays
 extern struct RelayInfoStruct RelayInfo[];

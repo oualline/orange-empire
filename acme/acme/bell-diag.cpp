@@ -48,16 +48,16 @@ void sleep_10(unsigned int sleep_time)
 static void ding(const unsigned short int head)
 {
     if (head == 1)
-	RELAY("diag", RELAY_NAME::H1_BELL, RELAY_ON);
+	RELAY("diag", RELAY_NAME::H1_BELL, RELAY_STATE::RELAY_ON);
     else
-	RELAY("diag", RELAY_NAME::H2_BELL, RELAY_ON);
+	RELAY("diag", RELAY_NAME::H2_BELL, RELAY_STATE::RELAY_ON);
 
     sleep_10(delay_time);	
 
     if (head == 1)
-	RELAY("diag", RELAY_NAME::H1_BELL, RELAY_OFF);
+	RELAY("diag", RELAY_NAME::H1_BELL, RELAY_STATE::RELAY_OFF);
     else
-	RELAY("diag", RELAY_NAME::H2_BELL, RELAY_OFF);
+	RELAY("diag", RELAY_NAME::H2_BELL, RELAY_STATE::RELAY_OFF);
 }
 /**
  * Play shafe and a hair cut

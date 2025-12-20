@@ -33,9 +33,19 @@ extern struct head_map h1_map;
 extern struct head_map h2_map;
 
 
-// Helper script for turning on and off relays
-#define RELAY(Who, Index, State) \
-    RelayInfo[static_cast<unsigned int>(Index)].FunctPtr(Who, RELAY_STATE::State)
+/**
+ * Turn on or off a relay
+ *
+ * @param Who Name of who is doing this
+ * @param Index Index into the relay info table
+ * @param State Which way to turn it
+ */
+static inline void RELAY(const char* const Who, const RELAY_NAME Index, enum RELAY_STATE State) 
+{
+    // Index as an unisgned
+    unsigned int IntIndex = static_cast<unsigned int>(Index);
+    RelayInfo[IntIndex].FunctPtr(Who, RelayInfo[IntIndex].ModuleId, State);
+}
 
 // Class for the manipulation of a head
 class head {
@@ -72,11 +82,11 @@ class head {
 
 		sleep_10(acme_config.get_arm_time());
 
-		RELAY("manual", head_info.direction, RELAY_ON);
-		RELAY("manual", head_info.motor, RELAY_ON);
+		RELAY("manual", head_info.direction, RELAY_STATE::RELAY_ON);
+		RELAY("manual", head_info.motor, RELAY_STATE::RELAY_ON);
 		sleep_10(sleep_time);
-		RELAY("manual", head_info.motor, RELAY_OFF);
-		RELAY("manual", head_info.direction, RELAY_OFF);
+		RELAY("manual", head_info.motor, RELAY_STATE::RELAY_OFF);
+		RELAY("manual", head_info.direction, RELAY_STATE::RELAY_OFF);
 		arm_state = ARM_STATE::ARM_STOP;
 	    }
 	}
@@ -90,9 +100,9 @@ class head {
 		if (sleep_time < 0)
 		    sleep_time = acme_config.get_arm_time();
 
-		RELAY("manual", head_info.motor, RELAY_ON);
+		RELAY("manual", head_info.motor, RELAY_STATE::RELAY_ON);
 		sleep_10(sleep_time);
-		RELAY("manual", head_info.motor, RELAY_OFF);
+		RELAY("manual", head_info.motor, RELAY_STATE::RELAY_OFF);
 		arm_state = ARM_STATE::ARM_GO;
 	    }
 	}
@@ -106,9 +116,9 @@ class head {
 	 */
 	void bell() const
 	{
-	    RELAY("manual", head_info.bell, RELAY_ON);
+	    RELAY("manual", head_info.bell, RELAY_STATE::RELAY_ON);
 	    sleep_10(DELAY_TIME);
-	    RELAY("manual", head_info.bell, RELAY_OFF);
+	    RELAY("manual", head_info.bell, RELAY_STATE::RELAY_OFF);
 	}
 	/**
 	 * Return true if the arms are in go position

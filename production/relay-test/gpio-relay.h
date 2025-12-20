@@ -13,8 +13,8 @@ namespace GpioRelay {
 extern std::string RelayStatus(const unsigned int relay_number);
 extern void Relay(
 	const char* const ThreadName,	// Name of the thread doing the change
-	const unsigned int RelayName, // The name of the relay
-	const enum RELAY_STATE state	// The state of the relay
+	const char* const RelayName, // The name of the relay
+	const RELAY_STATE state	// The state of the relay
 );
 extern void RelayReset(void);
 inline void RelaySetup(void) { RelayReset();}

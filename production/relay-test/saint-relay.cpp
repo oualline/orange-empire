@@ -103,3 +103,28 @@ void Ftdi::WriteRelayBits()
     }
     throw(RelayError("ERROR: Unable to write to relay device"));
 }
+/**
+ * Turn on or or a Saint relay / module 1
+ *
+ * @params
+ *     ThreadName -- Name of the thread doing the work
+ *     ModuleId -- The relay id for this module
+ *     State -- State to set
+ */
+void Saint1Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State)
+{
+    Saint1.SetRelay(ThreadName, ModuleId, State);
+}
+/**
+ * Turn on or or a Saint relay / module 2
+ *
+ * @params
+ *     ThreadName -- Name of the thread doing the work
+ *     ModuleId -- The relay id for this module
+ *     State -- State to set
+ */
+void Saint2Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State)
+{
+    Saint2.SetRelay(ThreadName, ModuleId, State);
+}
+void Saint2Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State);

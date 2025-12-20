@@ -69,4 +69,6 @@ class Saint {
 		const unsigned int Relay, 
 		const RELAY_STATE What);
 };
+extern void Saint1Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State);
+extern void Saint2Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State);
 #endif // __SAINT_RELAY_H__

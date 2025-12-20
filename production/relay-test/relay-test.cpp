@@ -43,15 +43,15 @@ static void status(void)
  * @param relay String with relay number
  * @param state State to change the relay to
  */
-static void CmdRelay(const std::string& RelayName, enum RELAY_STATE state)
+static void CmdRelay(const std::string& RelayName, enum RELAY_STATE State)
 {
     if (RelayName.length() < 1) {
 	std::cout << "ERROR: No relay name specified" << std::endl;
 	return;
     }
     for (unsigned int i = 0; RelayInfo[i].name != nullptr; ++i) {
-	if (RelayName.at(0) == RelayInfo[i].id) {
-	    RelayInfo[i].FunctPtr("test", state);
+	if (RelayName.at(0) == RelayInfo[i].RelayChar) {
+	    RelayInfo[i].FunctPtr("test", RelayInfo[i].ModuleId, State);
 	    return;
 	}
     }
@@ -64,7 +64,7 @@ static void ListRelays(void)
 {
     // Loop through each relay listing them
     for (unsigned int i = 0; RelayInfo[i].name != nullptr; ++i) {
-	std::cout << RelayInfo[i].id << " " << RelayInfo[i].name << std::endl;
+	std::cout << RelayInfo[i].RelayChar << " " << RelayInfo[i].name << std::endl;
     }
 }
 /**

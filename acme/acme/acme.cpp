@@ -154,9 +154,9 @@ static void toggle(bool on[], const enum RELAY_NAME relay_name)
 {
     on[static_cast<unsigned int>(relay_name)] = ! on[static_cast<unsigned int>(relay_name)];
     if (on[static_cast<unsigned int>(relay_name)]) {
-	RELAY("diag", relay_name, RELAY_ON);
+	RELAY("diag", relay_name, RELAY_STATE::RELAY_ON);
     } else {
-	RELAY("diag", relay_name, RELAY_OFF);
+	RELAY("diag", relay_name, RELAY_STATE::RELAY_OFF);
     }
 }
 

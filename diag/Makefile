@@ -1,4 +1,4 @@
-DIRS= input_test power_test
+DIRS= input_test 
 
 all:
 	@for i in $(DIRS); do echo "==== $$i";(cd $$i;make all);done
