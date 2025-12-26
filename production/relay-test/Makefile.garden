@@ -9,7 +9,7 @@ install:
 	@echo "Nothing to install"
 
 relay-test: $(OBJS)
-	$(CXX) -ggdb -o relay-test $(OBJS) -lgpiodcxx -lftdi
+	$(CXX) -ggdb -o relay-test $(OBJS) -lgpiodcxx -lftdi1
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $<

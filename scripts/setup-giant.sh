@@ -42,7 +42,9 @@ garden:Big/Boy
 root:Station!Master
 EOF
 
-zcat /mnt/usb/part2.tar.gz | (cd /;tar xf - --keep-old-files ./home/garden ./home/pi)
+echo "Still uses part2 -- rework"
+exit 8
+zcat /mnt/usb/part2.tar.gz | (cd /;tar xf - --keep-old-files ./home/garden ./home/pi ./home/dev)
 
 # Giant has hardware clock
 if true ; then

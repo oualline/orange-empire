@@ -1,17 +1,10 @@
-python3 resize.py
-
-if [ ! -f /mnt/usb/part2.tar.gz ] ; then
-    echo "File /mnt/usb/part2.tar.gz must be there"
-    exit 8
-fi
+#python3 resize.py
+GARDEN=/mnt/usb/GARDEN
 
 if [ $PWD != /root/scripts ] ; then
     echo "Must be run from /root/scripts"
     exit 8
 fi
-
-#bash -x network.sh
-
 
 # Required for the old input controller
 #cp ./root/etc/udev/rules.d/99-garden.rules /etc/udev/rules.d/
@@ -20,8 +13,8 @@ export DEBIAN_FRONTEND=noninteractive
 
 time apt-get -qq    -o=Dpkg::Use-Pty=0 update;
 time apt-get -qq -y -o=Dpkg::Use-Pty=0 upgrade;
-     apt-get -qq -y -o=Dpkg::Use-Pty=0 install vim 
-update-rc.d ssh enable
+     apt-get -qq -y -o=Dpkg::Use-Pty=0 install vim universal-ctags screen rsync git
+/etc/init.d/ssh start
 
 addgroup --gid 1004 garden
 adduser --disabled-password --gecos "" --uid 1001 --gid 1004 garden
@@ -37,14 +30,16 @@ adduser --disabled-password --gecos "" --uid 1003 --gid 1006 reboot
 addgroup --gid 1007 date
 adduser --disabled-password --gecos "" --uid 1004 --gid 1007 date
 
+addgroup --gid 1100 dev
+adduser --disabled-password --gecos "" --uid 1100 --gid 1100 dev
+usermod -G adm,audio,cdrom,dialout,games,gpio,i2c,input,netdev,plugdev,render,spi,sudo,users,video dev
+cp 011_dev-nopasswd /etc/sudoers.d
+
 bash ./password.sh
 
-(cd /;time zcat /mnt/usb/part2.tar.gz | tar xf - --touch ./home)
-for dir in date docent garden pi reboot ; do
+rsync -a $GARDEN/orange/home/ /home
+for dir in date docent garden pi reboot dev ; do
     chown -R ${dir}:${dir} /home/$dir
 done
-su -c "(cd /home/pi/orange; git clone -q /mnt/usb/git programs)" pi
-grep EDITOR /home/pi/.bashrc
-if [ $? != 0 ]; then
-    echo "export EDITOR=/usr/bin/vim" >>/home/pi/.bashrc
-fi
+touch common.done
+rm -f /etc/ssh/sshd_config.d/rename_user.conf

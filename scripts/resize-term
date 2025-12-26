@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Get the current size of the terminal window, and set stty size accordingly.
+# A replacement for xterm's resize program, with no X dependency.
+# Useful when logged in over a serial line.
+#
+# Copyright 2020-2021 by Detlev Zundel
+# Copyright 2013 by Akkana Peck -- share and enjoy under the GPL v2 or later.
+
+import os, sys
+import fcntl
+import posix
+import struct
+import time
+import re
+import termios
+import select
+
+ttyfd = os.open('/dev/tty', os.O_RDWR|os.O_NOCTTY)
+fd = open(ttyfd, 'wb+', buffering=0)
+
+oldterm = termios.tcgetattr(fd)
+newattr = oldterm[:]
+newattr[3] = newattr[3] & (~termios.ICANON) & (~termios.ECHO)
+termios.tcsetattr(fd, termios.TCSANOW, newattr)
+
+fd.write(b'\0337\033[r\033[999;999H\033[6n')
+fd.flush()
+
+oldflags = fcntl.fcntl(fd, fcntl.F_GETFL)
+fcntl.fcntl(fd, fcntl.F_SETFL, oldflags | os.O_NONBLOCK)
+
+output = ""
+try:
+    while not re.findall(r'R', output):
+        r, w, e = select.select([fd], [], [])
+        if r:
+            output += fd.read().decode('utf-8')
+finally:
+    termios.tcsetattr(fd, termios.TCSAFLUSH, oldterm)
+    fcntl.fcntl(fd, fcntl.F_SETFL, oldflags)
+
+rows, cols = list(map(int, re.findall(r'\d+', output)))
+
+fcntl.ioctl(fd, termios.TIOCSWINSZ,
+            struct.pack("HHHH", rows, cols, 0, 0))
+
+print("\0338Terminal is now set to %d rows, %d cols" % (rows, cols))
