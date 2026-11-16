@@ -1,5 +1,13 @@
+if [[ "$-" == *x* ]]; then
+    # "set -x is enabled"
+    DEBUG=-x
+else
+    # "set -x is not enabled"
+    DEBUG=""
+fi
+
 if [ ! -f common.done ] ; then
-    bash common.sh
+    bash $DEBUG common.sh
 fi
 
 apt-get -qq -y -o=Dpkg::Use-Pty=0 install i2c-tools libusb-1.0-0-dev libftdi1-dev libgpiod-dev libftdi1-dev

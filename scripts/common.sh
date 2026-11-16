@@ -1,6 +1,11 @@
 #python3 resize.py
 GARDEN=/mnt/usb/GARDEN
 
+# Make sure we are using bash
+if [ -z "$BASH_VERSION" ]; then
+	    exec bash "$0" "$@"
+fi
+
 if [ $PWD != /root/scripts ] ; then
     echo "Must be run from /root/scripts"
     exit 8

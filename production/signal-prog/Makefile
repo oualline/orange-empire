@@ -2,7 +2,7 @@ PROGS= garden button_type button_avr button_test
 PROGS_OBS=button_mcp ding
 
 CXX=g++
-CXXFLAGS=-std=c++17 -Wall -Wextra -ggdb -DGARDEN_RELAYS
+CXXFLAGS=-std=c++17 -Wall -Wextra -ggdb 
 
 all: $(PROGS) 
 

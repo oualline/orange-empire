@@ -1,5 +1,13 @@
+if [[ "$-" == *x* ]]; then
+    # "set -x is enabled"
+    DEBUG=-x
+else
+    # "set -x is not enabled"
+    DEBUG=""
+fi
+
 if [ ! -f common.done ] ; then
-    bash common.sh
+    bash $DEBUG common.sh
 fi
 
 mkdir -p /etc/rc_keymaps
