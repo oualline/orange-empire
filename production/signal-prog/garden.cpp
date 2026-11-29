@@ -49,6 +49,7 @@
 
 bool verbose = false;		///< Chatter
 static bool debug = false;	///< Do not go into background
+static const bool GPIO_ON = false;	///< GPIO is "on" when returning false
 
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
@@ -56,7 +57,7 @@ static bool debug = false;	///< Do not go into background
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
 // Silent Swtich
-static const char* const SILENT_SWITCH = "GPIO18";	///< GPIO for silence
+static const char* const SILENT_SWITCH = "GPIO4";	///< GPIO for silence
 static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
 						
 // H2 Signal
@@ -361,7 +362,7 @@ static void generic_ww(
 	    syslog(LOG_ERR, "%s: ERROR: Semaphore failed -- abort ", me->name);
 	    exit(8);
 	}
-	if (SilentGPIO.Get()) {
+	if (SilentGPIO.Get() == GPIO_ON) {
 	    continue;
 	}
 #ifdef LOW_NOISE
@@ -465,7 +466,7 @@ static void* handle_arm(void* me_v)
 	    syslog(LOG_ERR, "arm: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
-	if (!SilentGPIO.Get()) {
+	if (SilentGPIO.Get() == GPIO_ON) {
 	    relay(me->name, RELAY_NAME::XING_BELL, RELAY_STATE::RELAY_ON);
 	}
 	relay(me->name, RELAY_NAME::XING_LIGHT, RELAY_STATE::RELAY_ON);

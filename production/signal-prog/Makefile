@@ -1,4 +1,4 @@
-PROGS= garden button_type button_avr button_test
+PROGS= garden button_type button_avr button_test silent_switch
 PROGS_OBS=button_mcp ding
 
 CXX=g++
@@ -57,6 +57,9 @@ garden: garden.cpp $(GARDEN_SRC) ../relay-test/relay.h \
 
 process-key: process-key.cpp
 	$(CXX) $(CXXFLAGS) -o process-key process-key.cpp
+
+silent_switch: silent_switch.cpp
+	$(CXX) $(CXXFLAGS) -I../relay-test -o silent_switch ../relay-test/gpio.cpp silent_switch.cpp -lgpiodcxx 
 
 read-key: read-key.cpp
 	$(CXX) $(CXXFLAGS) -o read-key read-key.cpp
