@@ -1,4 +1,4 @@
-DIRS=signal-prog keep 
+DIRS=signal-prog keep power
 DIRS_REMOVED=usb_mon
 
 all:
