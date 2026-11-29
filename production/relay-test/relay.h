@@ -4,23 +4,25 @@
 #include "saint-relay.h"
 #endif // RELAY_ACME
 
-/*
+/**
+ * @brief Relay definitions shared by the garden, ACME and giant projects
+ *
  * This program is used in three different projects with their own
  * set of relays.  Rather than use a configuation file, we decided
- * to use #ifdef.  The three #ifdef are:
+ * to use \#ifdef.  The three \#ifdef are:
  *
- * 	#define RELAY_GARDEN -- signal garden
- * 	#define RELAY_ACME -- Acme traffic signal
- * 	#define RELAY_GIANT -- Rail giants
+ * - RELAY_GARDEN -- signal garden
+ * - RELAY_ACME -- Acme traffic signal
+ * - GIANT_RELAYS -- Rail giants
  */
 
 
 /**
- *  On/off state
+ * @brief On/off state
  *
- *  @note this is made a enum class so we don't have to worry
- *  about mapping things like true/false to on/off state.
- *  The class makes things obvous.
+ * @note this is made a enum class so we don't have to worry
+ * about mapping things like true/false to on/off state.
+ * The class makes things obvous.
  */
 enum class RELAY_STATE {RELAY_OFF, RELAY_ON};
 enum class RELAY_NAME;
@@ -32,34 +34,49 @@ enum class RELAY_NAME;
 #ifdef RELAY_GARDEN
 #include "saint-relay.h"
 #include "orig-relay.h"
-extern class Saint Saint1;	// First saint relay
-extern class Saint Saint2;	// Second saint relay
+extern class Saint Saint1;	///< First saint relay
+extern class Saint Saint2;	///< Second saint relay
 #endif // RELAY_GARDEN
 
 
 /**
- * Except thrown when an error occurs
+ * @brief Except thrown when an error occurs
  *
  * All it does is contain a string which explains the error
  */
 class RelayError: public std::exception {
     public:
-	const std::string error;	// Error message
+	const std::string error;	///< Error message
     public:
+	/**
+	 * @brief Create an error
+	 * @param _error Message explaining the error
+	 */
 	RelayError(const char* const _error):error(_error) {};
-	RelayError(const RelayError&) = default;
-	RelayError(RelayError&&) = default;
-	~RelayError() = default;
+	RelayError(const RelayError&) = default;	///< Copy constructor
+	RelayError(RelayError&&) = default;		///< Move constructor
+	~RelayError() = default;			///< Destructor
+	/// Copy assignment @return *this
 	RelayError& operator = (const RelayError&) = default;
+	/// Move assignment @return *this
 	RelayError& operator = (RelayError&&) = default;
 
+	/**
+	 * @brief Get the error message
+	 * @return The error message
+	 */
 	const char* what(void) {
 	    return (error.c_str());
 	}
 };
 
 #ifdef RELAY_GARDEN
-/* Cute trick to generate relay data in a variety of different ways */
+/**
+ * @brief List of all relays: D(name, description, command char, function, module id)
+ *
+ * Cute trick to generate relay data in a variety of different ways.
+ * Define D() to pick out the fields you need, then expand RELAY_LIST.
+ */
 #define RELAY_LIST 	                                                           \
     D(R3_RED,     "a) 3 Round Red",            'a', OrigRelay::Relay, 0), /* [0] Original */   \
     D(R3_YELLOW,  "b) 3 Round Yellow",         'b', OrigRelay::Relay, 1), /* [1] Original */   \
@@ -96,8 +113,8 @@ class RelayError: public std::exception {
     D(XING_LIGHT, "G)Xing Light", 'G', Saint1Relay, 7), /* [7] xing light */            \
     D(XING_BELL,  "H)Xing Bell",  'H', Saint1Relay, 8), /* [8] xing bell */             \
 
-typedef const unsigned int RelayModuleId;	// How we identify a relay
-#define RELAY_NONE   99	// A relay id for no relay
+typedef const unsigned int RelayModuleId;	///< How we identify a relay
+#define RELAY_NONE   99	///< A relay id for no relay
 
 #endif // RELAY_GARDEN
 
@@ -151,10 +168,10 @@ typedef const unsigned int RelayModuleId;	// How we identify a relay
     D(H2_RED,         "R) H2: Red",         'R', GpioRelay::Relay, "GPIO16"),  /* H2/8: Red           */     \
     D(H2_BELL,        "B) H2: Bell",        'B', GpioRelay::Relay, "GPIO5"),   /* H2/7: Bell          */ 
 
-#define LAST_RELAY H2_BELL
+#define LAST_RELAY H2_BELL	///< Last relay in the list
 
-#define RELAY_NONE   nullptr	// A relay id for no relay
-typedef const char* const RelayModuleId;	// How we identify a relay
+#define RELAY_NONE   nullptr	///< A relay id for no relay
+typedef const char* const RelayModuleId;	///< How we identify a relay
 
 #endif // RELAY_ACME
 
@@ -170,24 +187,24 @@ typedef const char* const RelayModuleId;	// How we identify a relay
 
 #endif // GIANT_RELAYS
 
-// Relay assignments
+/// Relay assignments
 enum class RELAY_NAME {
-#define D(P1, P2, P3, P4, P5) P1
+#define D(P1, P2, P3, P4, P5) P1	///< Pick the relay name out of RELAY_LIST
     RELAY_LIST
 #undef D
 };
 
-// Function to call to turn a realy on or off
+/// Function to call to turn a realy on or off
 typedef void RelayFunct(const char* const ThreadName, RelayModuleId ModuleId, const RELAY_STATE OnOff);
 /**
- * Information and how to use a single relay
+ * @brief Information and how to use a single relay
  */
 struct RelayInfoStruct {
-    const char* const name;	// Name of the relay
-    const char RelayChar;	// Character id of the device
-    RelayFunct* FunctPtr;	// Relay on/off command
-    RelayModuleId ModuleId;	// Id given to the module
+    const char* const name;	///< Name of the relay
+    const char RelayChar;	///< Character id of the device
+    RelayFunct* FunctPtr;	///< Relay on/off command
+    RelayModuleId ModuleId;	///< Id given to the module
 };
-// Information about the various relays
+/// Information about the various relays
 extern struct RelayInfoStruct RelayInfo[];
 #endif // __RELAY_H__

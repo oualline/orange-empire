@@ -48,7 +48,7 @@ exit 8
 zcat /mnt/usb/part2.tar.gz | (cd /;tar xf - --keep-old-files ./home/garden ./home/pi ./home/dev)
 
 # Giant has hardware clock
-if true ; then
+if false ; then
     zcat /mnt/usb/part2.tar.gz | tar xvf -  \
 	    ./etc/conf.d/rtc-i2c	\
 	    ./etc/modules-load.d/rtc-i2c.conf \

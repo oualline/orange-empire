@@ -11,7 +11,7 @@
 #include "device.h"
 #include "button.h"
 
-// Must match BUTTONS in button.h
+/// Must match BUTTONS in button.h
 static const char* const ButtonNames[] = {
     "H2",
     "W4",
@@ -25,6 +25,11 @@ static const char* const ButtonNames[] = {
     "TRACK_SEMAPHORE"
 };
 
+/**
+ * @brief Print each button that arrives on the input pipe
+ *
+ * @return Never returns
+ */
 int main()
 {
     mkfifo(INPUT_PIPE, 0666);

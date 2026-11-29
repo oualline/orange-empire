@@ -1,9 +1,9 @@
-/*
- * Power -- Start the signal garden program.
+/**
+ * @brief Start the signal garden program.
  *
- * Note: Used to turn on and off power.  No more.
+ * @note Used to turn on and off power.  No more.
  */
-static const char* const BUTTON_PROG = "/home/garden/bin/button_avr";
+static const char* const BUTTON_PROG = "/home/garden/bin/button_avr";	///< Button input program
 #include <iostream>
 #include <fstream>
 #include <cstdlib>
@@ -14,22 +14,13 @@ static const char* const BUTTON_PROG = "/home/garden/bin/button_avr";
 
 #include <wiringPi.h>
 
-bool stdout_log = false;	// Send log messages to stdout
+bool stdout_log = false;	///< Send log messages to stdout
 
-// Garden pid file
-#define GARDEN_PID  "/var/run/garden.pid"
-#define BUTTON_PID  "/var/run/button.pid"
+#define GARDEN_PID  "/var/run/garden.pid"	///< Garden pid file
+#define BUTTON_PID  "/var/run/button.pid"	///< Button program pid file
 
-static const int START_HOUR = 8;	// Turn on at 8am
-static const int STOP_HOUR = 19;	// Stop at 7pm
-
-static const int OVER_POWER_ON = 24;	// Pin to read the power on override
-static const int OVER_POWER_OFF = 22;	// Pin to read the power off override
-
-static const int POWER_CONTROL = 23;	// Power control bit
-
-/*
- * start_garden -- Start the garden program
+/**
+ * @brief Start the garden program
  */
 static void start_garden(void) {
     system("chmod a+rw /dev/ttyACM0");
@@ -53,8 +44,8 @@ static void start_garden(void) {
 #endif
     return;
 }
-/*
- * start_button -- Start the button program
+/**
+ * @brief Start the button program
  */
 static void start_button(void) {
 
@@ -70,6 +61,13 @@ static void start_button(void) {
 	    BUTTON_PROG,
 	    NULL);
 }
+/**
+ * @brief Start the garden and button programs, then wait forever
+ *
+ * @param argc Number of arguments
+ * @param argv The arguments (-s log to stdout)
+ * @return Never returns
+ */
 int main(int argc, char* argv[])
 {
     if (geteuid() != 0) {

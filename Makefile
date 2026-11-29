@@ -1,5 +1,5 @@
 # Make all the programs
-SUBDIRS= diag rtc scripts production
+SUBDIRS= diag scripts production
 SUBDIRS_REMOVED=giant/giant acme/acme 
 
 all:

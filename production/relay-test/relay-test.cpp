@@ -1,4 +1,6 @@
 /**
+ * @brief Interactive relay test program
+ *
  * \page Relay Test
  *
  * Test the relays and the relay class
@@ -21,7 +23,7 @@
 
 #include "relay.h"
 /**
- * Print the status of each relay an input
+ * @brief Print the status of each relay an input
  */
 static void status(void)
 {
@@ -37,11 +39,11 @@ static void status(void)
 
 }
 
-/*
- * Send an on/off command to a relay.
+/**
+ * @brief Send an on/off command to a relay.
  *
- * @param relay String with relay number
- * @param state State to change the relay to
+ * @param RelayName String whose first character is the relay command character
+ * @param State State to change the relay to
  */
 static void CmdRelay(const std::string& RelayName, enum RELAY_STATE State)
 {
@@ -58,7 +60,7 @@ static void CmdRelay(const std::string& RelayName, enum RELAY_STATE State)
     std::cout << "ERROR: No such relay " << RelayName.at(0) << std::endl;
 }
 /**
- * List the relays and their command characters
+ * @brief List the relays and their command characters
  */
 static void ListRelays(void)
 {
@@ -68,7 +70,7 @@ static void ListRelays(void)
     }
 }
 /**
- * Display help text
+ * @brief Display help text
  */
 static void help(void)
 {
@@ -80,6 +82,13 @@ static void help(void)
     std::cout << "r -- Reset " << std::endl;
     std::cout << "q -- Quit " << std::endl;
 }
+/**
+ * @brief Set up the relays and process commands from the user
+ *
+ * @param argc Number of arguments
+ * @param argv The arguments: -s\<o12\> simulate, -v\<o12\> verbose
+ * @return Never returns (exits on the q command)
+ */
 int main(int argc, char* argv[])
 {
     while (true) {

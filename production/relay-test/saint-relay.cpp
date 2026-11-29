@@ -1,4 +1,6 @@
-
+/**
+ * @brief Driver for the FTDI based "Saint" 8 channel relay modules
+ */
 #include <iostream>
 
 #include <stdlib.h>
@@ -8,7 +10,7 @@
 #include "relay.h"
 
 /**
- * Initialize the relay controller.
+ * @brief Initialize the relay controller.
  * Turn everything off.
  */
 void Saint::Init()
@@ -17,7 +19,7 @@ void Saint::Init()
 }
 
 /**
- * Set a relay to the given state
+ * @brief Set a relay to the given state
  *
  * @param ThreadName Who's calling
  * @param Relay The relay (1-8) to set
@@ -104,27 +106,24 @@ void Ftdi::WriteRelayBits()
     throw(RelayError("ERROR: Unable to write to relay device"));
 }
 /**
- * Turn on or or a Saint relay / module 1
+ * @brief Turn on or or a Saint relay / module 1
  *
- * @params
- *     ThreadName -- Name of the thread doing the work
- *     ModuleId -- The relay id for this module
- *     State -- State to set
+ * @param ThreadName Name of the thread doing the work
+ * @param ModuleId The relay id for this module
+ * @param State State to set
  */
 void Saint1Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State)
 {
     Saint1.SetRelay(ThreadName, ModuleId, State);
 }
 /**
- * Turn on or or a Saint relay / module 2
+ * @brief Turn on or or a Saint relay / module 2
  *
- * @params
- *     ThreadName -- Name of the thread doing the work
- *     ModuleId -- The relay id for this module
- *     State -- State to set
+ * @param ThreadName Name of the thread doing the work
+ * @param ModuleId The relay id for this module
+ * @param State State to set
  */
 void Saint2Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State)
 {
     Saint2.SetRelay(ThreadName, ModuleId, State);
 }
-void Saint2Relay(const char* const ThreadName, const unsigned int ModuleId, const RELAY_STATE State);

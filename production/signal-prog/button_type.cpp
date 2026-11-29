@@ -1,5 +1,5 @@
-/*
- * button_type -- Simulate buttons by typing on the terminal
+/**
+ * @brief Simulate buttons by typing on the terminal
  */
 #include <iostream>
 
@@ -13,6 +13,11 @@
 #include "device.h"
 
 
+/**
+ * @brief Send each key typed to the input pipe (x or ^C exits)
+ *
+ * @return 0 on exit
+ */
 int main()
 {
     // Open the socket for this process

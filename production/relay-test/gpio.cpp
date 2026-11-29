@@ -1,20 +1,25 @@
 /**
- * Handle the GPIO pins
+ * @brief Handle the GPIO pins (libgpiod)
+ *
+ * Compile with -DTEST to get a stand-alone pin test program.
  */
 #include <memory>
 #include <assert.h>
 
 #include "gpio.h"
 
-const std::string CHIP_PATH = "/dev/gpiochip0";  // Path to GPIO chip device
-const std::string CONSUMER = "gpio_module";       // Consumer name for this application
+/// @note These are plain C strings (not std::string) so they are initialized
+/// before any code runs.  Static GpioPin objects in other files (such as
+/// SilentGPIO in garden.cpp) use them from their constructors.
+static const char* const CHIP_PATH = "/dev/gpiochip0";  ///< Path to GPIO chip device
+static const char* const CONSUMER = "gpio_module";       ///< Consumer name for this application
 
-std::shared_ptr<gpiod::chip> Chip;		// The chip we are using
+std::shared_ptr<gpiod::chip> Chip;		///< The chip we are using
 
 /**
- * Create a gpio pin instance
+ * @brief Create a gpio pin instance
  *
- * @param GpioPinName Name of the pin
+ * @param _GpioPinName Name of the pin (for example "GPIO18")
  */
 GpioPin::GpioPin(const char* const _GpioPinName):GpioPinName(_GpioPinName)
 {
@@ -24,7 +29,7 @@ GpioPin::GpioPin(const char* const _GpioPinName):GpioPinName(_GpioPinName)
     }
 }
 /**
- * Open the GPIO pin for reading
+ * @brief Open the GPIO pin for reading
  */
 void GpioPin::OpenInput(void)
 {
@@ -45,7 +50,7 @@ void GpioPin::OpenInput(void)
 	.do_request());
 }
 /**
- * Open the GPIO pin for writing
+ * @brief Open the GPIO pin for writing
  */
 void GpioPin::OpenOutput(void)
 {
@@ -66,7 +71,7 @@ void GpioPin::OpenOutput(void)
 	.do_request());
 }
 /**
- * Get the value of a pin
+ * @brief Get the value of a pin
  *
  * OpenInput must be called before this
  *
@@ -74,12 +79,13 @@ void GpioPin::OpenOutput(void)
  */
 bool GpioPin::Get(void) const
 {
+    assert(Request != nullptr);	// OpenInput() or OpenOutput() not called
     auto Value = Request->get_value(Offset);
     return (Value == gpiod::line::value::ACTIVE);
 }
 
 /**
- * Set the value of a gpio pin
+ * @brief Set the value of a gpio pin
  *
  * @param Value The value to set the pin to
  */
@@ -95,9 +101,9 @@ void GpioPin::Set(const bool Value)
 #include <iostream>
 #include <unistd.h>
 
-static const char* const PIN_NAME = "GPIO21";	// Name of the pin to use
+static const char* const PIN_NAME = "GPIO21";	///< Name of the pin to use
 /**
- * Test the input pin functions
+ * @brief Test the input pin functions
  */
 static void TestInput(void)
 {
@@ -117,7 +123,7 @@ static void TestInput(void)
     }
 }
 /**
- * Test the output pin functions
+ * @brief Test the output pin functions
  */
 static void TestOutput(void)
 {

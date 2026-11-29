@@ -1,3 +1,6 @@
+/**
+ * @brief Relays driven directly by Raspberry Pi GPIO pins (ACME signal)
+ */
 #undef RELAY_DEBUG
 #include <string>
 #include <iostream>
@@ -20,18 +23,18 @@
  
 namespace GpioRelay {
 
-bool Simulate = false;	// Do not really do the work
-bool Verbose = false;	// Chatter?
+bool Simulate = false;	///< Do not really do the work
+bool Verbose = false;	///< Chatter?
 			//
-#define D(a,b,c,d, e) GpioPin(e)
-// A list of all the relay pins
+#define D(a,b,c,d, e) GpioPin(e)	///< Turn RELAY_LIST into GPIO pins
+/// A list of all the relay pins
 static GpioPin RelayPins[] = {
     RELAY_LIST
 };
 #undef D
 
-/*
- * Reset all the relays and initalize the system
+/**
+ * @brief Reset all the relays and initalize the system
  */
 void RelayReset(void)
 {
@@ -42,11 +45,11 @@ void RelayReset(void)
     }
 }
 
-/*
- * Set the state of a relay
+/**
+ * @brief Set the state of a relay
  *
  * @param ThreadName Name of who's turning on the relay
- * @param RelayNumber  The name of the relay
+ * @param RelayNumber The GPIO pin name of the relay
  * @param state The state we want to set the relay to
  *
  * @throws RelayError If an error occurs

@@ -1,8 +1,16 @@
+/**
+ * @brief Toggle a GPIO pin (wiringPi pin 4) each time Enter is pressed
+ */
 #include <iostream>
 #include <wiringPi.h>
 #include <stdlib.h>
 
-static const int PIN=4;
+static const int PIN=4;	///< wiringPi pin to toggle
+/**
+ * @brief Toggle the pin each time Enter is pressed
+ *
+ * @return Never returns
+ */
 int main() {
     if (wiringPiSetup() != 0) {
 	std::cerr << "ERROR: wiringPiSetup returned error" << std::endl;

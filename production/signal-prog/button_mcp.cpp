@@ -1,6 +1,8 @@
-/*
- * button_mcp -- Take buttons from the mcp input and send them to the
+/**
+ * @brief Take buttons from the mcp input and send them to the
  * 	garden program
+ *
+ * @note Obsolete.  Not built by default (see PROGS_OBS in the Makefile).
  *
  * Written 2014 by Steve Oualline
  * Placed in the public domain by Steve Oualline
@@ -10,8 +12,9 @@
  * 	Run the garden command
  * 	Run this command
  * 	Press buttons -- Watch signals move
- */
-/*
+ *
+ * @par Class overview
+ * @verbatim
  * mcp2200_t -- Class for handling the mcp device
  *
  * Member function
@@ -48,6 +51,7 @@
  * set_clear_all_t -- Set/Clear all command
  * 	set -- Set GPIO bits
  * 	clear -- Clear GPIO bits
+ * @endverbatim
  */
 #include <iostream>
 #include <iomanip>
@@ -67,86 +71,93 @@
 
 #include "device.h"
 
-// Timeout for transfers
+/// Timeout for transfers
 #define MCP2200_HID_TRANSFER_TIMEOUT 50000
 
-/*
- * mcp2200_error_t -- Throw this when an error occurs
+/**
+ * @brief Throw this when an error occurs
  */
 class mcp2200_error_t {
     public:
-	const char* const file;	// File name where error occurred
-	const int line;		// Line number where error occurred
-	const int usb_error;	// USB error message
-	const std::string msg;	// Error string from the suer
+	const char* const file;	///< File name where error occurred
+	const int line;		///< Line number where error occurred
+	const int usb_error;	///< USB error message
+	const std::string msg;	///< Error string from the suer
     public:
+	/**
+	 * @brief Create an error
+	 * @param _file File name (__FILE__)
+	 * @param _line Line number (__LINE__)
+	 * @param _usb_error libusb error code (0 if none)
+	 * @param _msg Error message
+	 */
 	mcp2200_error_t(const char* const _file, const int _line, const int _usb_error, const std::string& _msg):
 	    file(_file), line(_line), usb_error(_usb_error), msg(_msg) 
 	{}
 };
 
-/*
- * mcp2200_t -- Class for handling the mcp device
+/**
+ * @brief Class for handling the mcp device
  */
 class mcp2200_t {
     private:
 	// Product id for the USB id list
-	static const uint16_t MCP2200_VENDOR_ID	= 0x04d8;
-	static const uint16_t MCP2200_PRODUCT_ID = 0x00df;
+	static const uint16_t MCP2200_VENDOR_ID	= 0x04d8;	///< USB vendor id
+	static const uint16_t MCP2200_PRODUCT_ID = 0x00df;	///< USB product id
 
 	// Interfaces defined on the device
-	static const uint8_t MCP2200_CDC_INTERFACE = 1;
-	static const uint8_t MCP2200_HID_INTERFACE = 2;
+	static const uint8_t MCP2200_CDC_INTERFACE = 1;	///< Serial (CDC) interface
+	static const uint8_t MCP2200_HID_INTERFACE = 2;	///< HID interface
 
-	static const uint8_t MCP2200_HID_ENDPOINT_IN = 0x81;
-	static const uint8_t MCP2200_HID_ENDPOINT_OUT = 0x01;
+	static const uint8_t MCP2200_HID_ENDPOINT_IN = 0x81;	///< HID input endpoint
+	static const uint8_t MCP2200_HID_ENDPOINT_OUT = 0x01;	///< HID output endpoint
 
 	// Commands are defined by the "MCP2200 HID Interface Command Description" document
-	static const uint8_t MCP2200_HID_COMMAND_SET_CLEAR_OUTPUT = 0x08u;	// Set / Clear output bits
-	static const uint8_t MCP2200_HID_COMMAND_CONFIGURE = 	    0x10u;	// Configure the device
-	static const uint8_t MCP2200_HID_COMMAND_READ_EE = 	    0x20u;	// Read EE prom
-	static const uint8_t MCP2200_HID_COMMAND_WRITE_EE = 	    0x40u;	// Write EE prom
-	static const uint8_t MCP2200_HID_COMMAND_READ_ALL = 	    0x80u;	// Read all information
+	static const uint8_t MCP2200_HID_COMMAND_SET_CLEAR_OUTPUT = 0x08u;	///< Set / Clear output bits
+	static const uint8_t MCP2200_HID_COMMAND_CONFIGURE = 	    0x10u;	///< Configure the device
+	static const uint8_t MCP2200_HID_COMMAND_READ_EE = 	    0x20u;	///< Read EE prom
+	static const uint8_t MCP2200_HID_COMMAND_WRITE_EE = 	    0x40u;	///< Write EE prom
+	static const uint8_t MCP2200_HID_COMMAND_READ_ALL = 	    0x80u;	///< Read all information
     public:
 	// From Table 5 of the Interface Command Description
 	// Values for config_alt_pins
-	static const uint8_t ALT_SSPND = (1<<7);
-	static const uint8_t ALT_USBCFG = (1<<6);
-	static const uint8_t ALT_RxLED = (1<<3);
-	static const uint8_t ALT_TxLED = (1<<2);
+	static const uint8_t ALT_SSPND = (1<<7);	///< config_alt_pins: SSPND pin
+	static const uint8_t ALT_USBCFG = (1<<6);	///< config_alt_pins: USBCFG pin
+	static const uint8_t ALT_RxLED = (1<<3);	///< config_alt_pins: Rx LED
+	static const uint8_t ALT_TxLED = (1<<2);	///< config_alt_pins: Tx LED
 	// Value for config_alt_options
 	// From table 6 of the Interface Command Description
-	static const uint8_t ALT_OPT_RxTGL = (1<<7);
-	static const uint8_t ALT_OPT_TxTGL = (1<<6);
-	static const uint8_t ALT_OPT_LEDX = (1<<5);
-	static const uint8_t ALT_OPT_INVERT = (1<<1);
-	static const uint8_t ALT_OPT_HW_FLOW = (1<<0);
+	static const uint8_t ALT_OPT_RxTGL = (1<<7);	///< config_alt_options: Rx LED toggle
+	static const uint8_t ALT_OPT_TxTGL = (1<<6);	///< config_alt_options: Tx LED toggle
+	static const uint8_t ALT_OPT_LEDX = (1<<5);	///< config_alt_options: LED function
+	static const uint8_t ALT_OPT_INVERT = (1<<1);	///< config_alt_options: Invert UART polarity
+	static const uint8_t ALT_OPT_HW_FLOW = (1<<0);	///< config_alt_options: Hardware flow control
     public:
 
 	/*------------------------------------------------------*/
-	// Configuration command data
+	/// Configuration command data
 	class config_cmd_t {
 	    private:
-		// Table 4 in the Command Description document
+		/// Table 4 in the Command Description document
 		struct config_cmd {
-		    uint8_t cmd;	// [0] Command (0x10)
-		    uint8_t dc1;	// [1] Don't care
-		    uint8_t dc2;	// [2] Don't care
-		    uint8_t dc3;	// [3] Don't care
-		    uint8_t io_bmp;	// [4] GPIO bitmap for pin assignment
-		    uint8_t config_alt_pins;	// [5] Alternate configuration pin settings
-		    uint8_t io_default_val_bmap;	//[6] Default GPIO value bitmap
-		    uint8_t config_alt_options;	//[7] Alternateve function options
-		    uint8_t baud_h;	//[8] Baud rate (high)
-		    uint8_t baud_l;	//[9] Baud rate (low)
-		    uint8_t dc10;	//[10] Don't care
-		    uint8_t dc11;	//[11] Don't care
-		    uint8_t dc12;	//[12] Don't care
-		    uint8_t dc13;	//[13] Don't care
-		    uint8_t dc14;	//[14] Don't care
-		    uint8_t dc15;	//[15] Don't care
+		    uint8_t cmd;	///< [0] Command (0x10)
+		    uint8_t dc1;	///< [1] Don't care
+		    uint8_t dc2;	///< [2] Don't care
+		    uint8_t dc3;	///< [3] Don't care
+		    uint8_t io_bmp;	///< [4] GPIO bitmap for pin assignment
+		    uint8_t config_alt_pins;	///< [5] Alternate configuration pin settings
+		    uint8_t io_default_val_bmap;	///< [6] Default GPIO value bitmap
+		    uint8_t config_alt_options;	///< [7] Alternateve function options
+		    uint8_t baud_h;	///< [8] Baud rate (high)
+		    uint8_t baud_l;	///< [9] Baud rate (low)
+		    uint8_t dc10;	///< [10] Don't care
+		    uint8_t dc11;	///< [11] Don't care
+		    uint8_t dc12;	///< [12] Don't care
+		    uint8_t dc13;	///< [13] Don't care
+		    uint8_t dc14;	///< [14] Don't care
+		    uint8_t dc15;	///< [15] Don't care
 		};
-		// The command as a union
+		/// The command as a union
 		union {
 		    struct config_cmd cmd;
 		    unsigned char data[16];
@@ -161,46 +172,58 @@ class mcp2200_t {
 		// Assignement operator defaults
 		// Destructor defaults
 	    public:
+		/// Set the io_bmp config field
 		void set_io_bmp(const uint8_t io_bmp) {
 		    config_cmd.cmd.io_bmp = io_bmp;
 		}
+		/// Set the config_alt_pins config field
 		void set_config_alt_pins(const uint8_t config_alt_pins) {
 		    config_cmd.cmd.config_alt_pins = config_alt_pins;
 		}
+		/// Set the io_default_val_bmap config field
 		void set_io_default_val_bmap(const uint8_t io_default_val_bmap) {
 		    config_cmd.cmd.io_default_val_bmap = io_default_val_bmap;
 		}
+		/// Set the config_alt_options config field
 		void set_config_alt_options(const uint8_t config_alt_options) {
 		    config_cmd.cmd.config_alt_options = config_alt_options;
 		}
+		/// Set the baud rate
 		void set_baud(const unsigned int rate) {
 		    uint16_t rate_code = (12000000 / rate) - 1;
 		    config_cmd.cmd.baud_h = (rate_code >> 8) & 0xFF;
 		    config_cmd.cmd.baud_l = rate_code & 0xFF;
 		}
+		/// Return the IO_bmap value
 		unsigned int get_IO_bmap(void) {
 		    return (config_cmd.cmd.io_bmp);
 		}
+		/// Return the Config_Alt_Pins value
 		unsigned int get_Config_Alt_Pins(void) {
 		    return (config_cmd.cmd.config_alt_pins);
 		}
+		/// Return the IO_Default_Val_bmap value
 		unsigned int get_IO_Default_Val_bmap(void) {
 		    return (config_cmd.cmd.io_default_val_bmap);
 		}
+		/// Return the Config_Alt_Options value
 		unsigned int get_Config_Alt_Options(void) {
 		    return (config_cmd.cmd.config_alt_options);
 		}
+		/// Return the baud rate divisor
 		unsigned int get_Baud(void) {
 		    return (config_cmd.cmd.baud_h << 8 | config_cmd.cmd.baud_l);
 		}
 	    private:
+		/// Raw bytes to send to (or receive from) the device
 		const unsigned char* get_data(void) const {
 		    return (config_cmd.data);
 		}
+		/// Size of the raw data in bytes
 		ssize_t get_data_size(void) const {
 		    return (sizeof(config_cmd.data));
 		}
-		// Let our parent in on this
+		/// Let our parent in on this
 		friend class mcp2200_t;
 	    public:
 		std::string toString(void);
@@ -208,55 +231,63 @@ class mcp2200_t {
 	/*------------------------------------------------------*/
 	/*------------------------------------------------------*/
 
-	// Response to the read all command
+	/// Response to the read all command
 	class read_all_response_t {
 	    private:
-		// Table 12 in the Command Description document
+		/// Table 12 in the Command Description document
 		struct read_all_struct {
-		    uint8_t cmd;	// [0] Command (0x10)
-		    uint8_t eep_addr;	// [1] EEProm address
-		    uint8_t dc2;	// [2] Don't care
-		    uint8_t eep_value;	// [3] EEProm value
-		    uint8_t io_bmp;	// [4] GPIO bitmap for pin assignment
-		    uint8_t config_alt_pins;	// [5] Alternate configuration pin settings
-		    uint8_t io_default_val_bmap;	//[6] Default GPIO value bitmap
-		    uint8_t config_alt_options;	//[7] Alternateve function options
-		    uint8_t baud_h;	//[8] Baud rate (high)
-		    uint8_t baud_l;	//[9] Baud rate (low)
-		    uint8_t io_port_val_bmap;	//[10] IP Port value bitmap
-		    uint8_t dc11;	//[11] Don't care
-		    uint8_t dc12;	//[12] Don't care
-		    uint8_t dc13;	//[13] Don't care
-		    uint8_t dc14;	//[14] Don't care
-		    uint8_t dc15;	//[15] Don't care
+		    uint8_t cmd;	///< [0] Command (0x10)
+		    uint8_t eep_addr;	///< [1] EEProm address
+		    uint8_t dc2;	///< [2] Don't care
+		    uint8_t eep_value;	///< [3] EEProm value
+		    uint8_t io_bmp;	///< [4] GPIO bitmap for pin assignment
+		    uint8_t config_alt_pins;	///< [5] Alternate configuration pin settings
+		    uint8_t io_default_val_bmap;	///< [6] Default GPIO value bitmap
+		    uint8_t config_alt_options;	///< [7] Alternateve function options
+		    uint8_t baud_h;	///< [8] Baud rate (high)
+		    uint8_t baud_l;	///< [9] Baud rate (low)
+		    uint8_t io_port_val_bmap;	///< [10] IP Port value bitmap
+		    uint8_t dc11;	///< [11] Don't care
+		    uint8_t dc12;	///< [12] Don't care
+		    uint8_t dc13;	///< [13] Don't care
+		    uint8_t dc14;	///< [14] Don't care
+		    uint8_t dc15;	///< [15] Don't care
 		};
-		// The command as a union
+		/// The command as a union
 		union {
 		    struct read_all_struct response;
 		    unsigned char data[16];
 		} read_all_response_data;
 	    public:
+		/// Return the EEP_Addr value
 		unsigned int get_EEP_Addr(void) {
 		    return (read_all_response_data.response.eep_addr);
 		}
+		/// Return the EEP_Value value
 		unsigned int get_EEP_Value(void) {
 		    return (read_all_response_data.response.eep_value);
 		}
+		/// Return the IO_bmap value
 		unsigned int get_IO_bmap(void) {
 		    return (read_all_response_data.response.io_bmp);
 		}
+		/// Return the Config_Alt_Pins value
 		unsigned int get_Config_Alt_Pins(void) {
 		    return (read_all_response_data.response.config_alt_pins);
 		}
+		/// Return the IO_Default_Val_bmap value
 		unsigned int get_IO_Default_Val_bmap(void) {
 		    return (read_all_response_data.response.io_default_val_bmap);
 		}
+		/// Return the Config_Alt_Options value
 		unsigned int get_Config_Alt_Options(void) {
 		    return (read_all_response_data.response.config_alt_options);
 		}
+		/// Return the baud rate divisor
 		unsigned int get_Baud(void) {
 		    return (read_all_response_data.response.baud_h << 8 | read_all_response_data.response.baud_l);
 		}
+		/// Return the IO_Port_Val_bmap value
 		unsigned int get_IO_Port_Val_bmap(void) {
 		    return (read_all_response_data.response.io_port_val_bmap);
 		}
@@ -268,9 +299,11 @@ class mcp2200_t {
 		// Assignment operator defaults
 		// Destructor defaults
 	    private:
+		/// Raw bytes to send to (or receive from) the device
 		const unsigned char* get_data(void) const {
 		    return (read_all_response_data.data);
 		}
+		/// Size of the raw data in bytes
 		ssize_t get_data_size(void) const {
 		    return (sizeof(read_all_response_data.data));
 		}
@@ -281,38 +314,40 @@ class mcp2200_t {
 	/*------------------------------------------------------*/
 	/*------------------------------------------------------*/
 
-	// Data for the set / clear all command
+	/// Data for the set / clear all command
 	class set_clear_all_t {
 	    private:
-		// Table 3 in the Command Description document
+		/// Table 3 in the Command Description document
 		struct set_clear_struct {
-		    uint8_t cmd;	// [0] Command (0x08)
-		    uint8_t dc1;	// [1] Don't care
-		    uint8_t dc2;	// [2] Don't care
-		    uint8_t dc3;	// [3] Don't care
-		    uint8_t dc4;	// [4] Don't care
-		    uint8_t dc5;	// [5] Don't care
-		    uint8_t dc6;	// [6] Don't care
-		    uint8_t dc7;	// [7] Don't care
-		    uint8_t dc8;	// [8] Don't care
-		    uint8_t dc9;	// [9] Don't care
-		    uint8_t dc10;	// [10] Don't care
-		    uint8_t set_bmap;	// [11] Set bitmap
-		    uint8_t clear_bmap;	// [12] Clear bitmap
-		    uint8_t dc13;	// [13] Don't care
-		    uint8_t dc14;	// [14] Don't care
-		    uint8_t dc15;	// [15] Don't care
+		    uint8_t cmd;	///< [0] Command (0x08)
+		    uint8_t dc1;	///< [1] Don't care
+		    uint8_t dc2;	///< [2] Don't care
+		    uint8_t dc3;	///< [3] Don't care
+		    uint8_t dc4;	///< [4] Don't care
+		    uint8_t dc5;	///< [5] Don't care
+		    uint8_t dc6;	///< [6] Don't care
+		    uint8_t dc7;	///< [7] Don't care
+		    uint8_t dc8;	///< [8] Don't care
+		    uint8_t dc9;	///< [9] Don't care
+		    uint8_t dc10;	///< [10] Don't care
+		    uint8_t set_bmap;	///< [11] Set bitmap
+		    uint8_t clear_bmap;	///< [12] Clear bitmap
+		    uint8_t dc13;	///< [13] Don't care
+		    uint8_t dc14;	///< [14] Don't care
+		    uint8_t dc15;	///< [15] Don't care
 		};
-		// The command as a union
+		/// The command as a union
 		union {
 		    struct set_clear_struct set_clear;
 		    unsigned char data[16];
 		} set_clear_data;
 	    public:
+		/// Set GPIO bits
 		void set(uint8_t bits) {
 		    set_clear_data.set_clear.set_bmap |= bits;
 		    set_clear_data.set_clear.clear_bmap &= (~bits);
 		}
+		/// Clear GPIO bits
 		void clear(uint8_t bits) {
 		    set_clear_data.set_clear.clear_bmap |= bits;
 		    set_clear_data.set_clear.set_bmap &= (~bits);
@@ -328,9 +363,11 @@ class mcp2200_t {
 		// Assignment operator defaults
 		// Destructor defaults
 	    private:
+		/// Raw bytes to send to (or receive from) the device
 		const unsigned char* get_data(void) const {
 		    return (set_clear_data.data);
 		}
+		/// Size of the raw data in bytes
 		ssize_t get_data_size(void) const {
 		    return (sizeof(set_clear_data));
 		}
@@ -341,26 +378,28 @@ class mcp2200_t {
 
 	// Actual class begins here
     private:
-	libusb_device_handle *handle;	// Handle of the device we are using
+	libusb_device_handle *handle;	///< Handle of the device we are using
     public:
 	static std::list<std::string> get_serial_list(void);
     public:
 	mcp2200_t(const std::string& serial);
+	/// Close the device
 	~mcp2200_t() {
 	    if (handle != NULL)
 		libusb_close(handle);
 	}
     private:
-	mcp2200_t(const mcp2200_t&);	// No copy
-	mcp2200_t& operator = (const mcp2200_t&);	// No assignment
+	mcp2200_t(const mcp2200_t&);	///< No copy
+	mcp2200_t& operator = (const mcp2200_t&);	///< No assignment
     public:
-	// Configure the device
 	void configure(const config_cmd_t& config_data);
 	read_all_response_t read_all(void);
 	void set_clear_all(set_clear_all_t& set_clear_param);
 };
-/*
- * get_serial_list -- Get list of serial numbers for the devices on the system
+/**
+ * @brief Get list of serial numbers for the devices on the system
+ *
+ * @return Serial numbers of all attached MCP2200 devices
  */
 std::list<std::string> mcp2200_t::get_serial_list(void)
 {
@@ -403,11 +442,10 @@ std::list<std::string> mcp2200_t::get_serial_list(void)
     libusb_free_device_list(devs, 1);
     return result;
 }
-/*
- * mcp2200_t::mcp2200_t -- Open a given mcp2200 device
+/**
+ * @brief Open a given mcp2200 device
  *
- * Parameters
- * 	serial -- Serial number to use for opening the device
+ * @param dev_serial Serial number to use for opening the device
  */
 mcp2200_t::mcp2200_t(const std::string& dev_serial)
 {
@@ -461,11 +499,10 @@ mcp2200_t::mcp2200_t(const std::string& dev_serial)
     }
     // We don't claim the CDC interface as this is just about the HID interface
 }
-/*
- * mcp2200_t::configure -- Configure the device
+/**
+ * @brief Configure the device
  *
- * Parameters
- * 	config_cmd_t -- The configuration to use
+ * @param config_data The configuration to use
  */
 void mcp2200_t::configure(const mcp2200_t::config_cmd_t& config_data)
 {
@@ -495,9 +532,10 @@ void mcp2200_t::configure(const mcp2200_t::config_cmd_t& config_data)
 	throw(mcp2200_error_t(__FILE__, __LINE__, 0, "Write of configuration data failed"));
     }
 }
-/*
- * mcp2200_t::read_all -- Do a read_all on the device
+/**
+ * @brief Do a read_all on the device
  *
+ * @return The device's response
  */
 mcp2200_t::read_all_response_t mcp2200_t::read_all()
 {
@@ -552,11 +590,10 @@ mcp2200_t::read_all_response_t mcp2200_t::read_all()
     }
     return (response);
 }
-/*
- * set_clear_all -- Do a set clear all command
+/**
+ * @brief Do a set clear all command
  *
- * Parameters
- * 	set_clear_param -- Bits to set or clear
+ * @param set_clear_param Bits to set or clear
  */
 void mcp2200_t::set_clear_all(set_clear_all_t& set_clear_param)
 {
@@ -586,8 +623,10 @@ void mcp2200_t::set_clear_all(set_clear_all_t& set_clear_param)
 	throw(mcp2200_error_t(__FILE__, __LINE__, 0, "Write of set_clear_all command failed"));
     }
 }
-/*
- * mcp2200_config::toString -- Turn configuration into a string
+/**
+ * @brief Turn the read-all response into a string
+ *
+ * @return Human readable dump of the response
  */
 std::string mcp2200_t::read_all_response_t::toString(void)
 {
@@ -667,8 +706,10 @@ std::string mcp2200_t::read_all_response_t::toString(void)
     return (output.str());
 }
 
-/*
- * mcp2200_config::toString -- Turn configuration into a string
+/**
+ * @brief Turn configuration into a string
+ *
+ * @return Human readable dump of the configuration
  */
 std::string mcp2200_t::config_cmd_t::toString(void)
 {
@@ -745,6 +786,13 @@ std::string mcp2200_t::config_cmd_t::toString(void)
     return (output.str());
 }
 
+/**
+ * @brief Poll the first MCP2200 found and send button presses to garden
+ *
+ * @param argc Number of arguments
+ * @param argv The arguments (-s log to stdout)
+ * @return Never returns normally
+ */
 int main(int argc, char* argv[])
 {
     bool stdout_log = false;	// Send log messages to stdout

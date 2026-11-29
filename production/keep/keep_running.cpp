@@ -1,8 +1,10 @@
-/********************************************************
- * keep_running -p<pid-file> <cmd> <args>
+/**
+ * @brief Keep a process running.  If it aborts, start it again.
  *
- * Keep a process running.  If it aborts, start it again.
- ********************************************************/
+ * Usage: keep_running -p\<pid-file\> \<cmd\> \<args\>
+ *
+ * @note: Replace with monit
+ */
 #include <iostream>
 #include <fstream>
 
@@ -17,10 +19,10 @@
 #include <syslog.h>
 #include <sys/param.h>
 
-static pid_t pid = 0;	// Pid of our child process
-/*
- * handle term term signal -- Send it to process of the command
- *   	we are running 
+static pid_t pid = 0;	///< Pid of our child process
+/**
+ * @brief Handle the term signal -- Send it to the process of the command
+ *   	we are running
  */
 static void term(int)
 {
@@ -29,6 +31,13 @@ static void term(int)
     exit(0);
 }
 
+/**
+ * @brief Start the command and restart it whenever it exits
+ *
+ * @param argc Number of arguments
+ * @param argv The arguments: -p\<pid-file\> \<cmd\> \<args\>
+ * @return Never returns
+ */
 int main(int argc, char* argv[])
 {
     if (argc <= 2) {

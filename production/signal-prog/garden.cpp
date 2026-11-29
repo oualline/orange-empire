@@ -1,6 +1,6 @@
 #undef LOW_NOISE // Not quite working
-/*
- * Run the signal garden.
+/**
+ * @brief Run the signal garden.
  *
  * Input comes in through:
  *    1) A socket connected to the input handler
@@ -47,8 +47,8 @@
 #include "device.h"
 #include "button.h"
 
-bool verbose = false;		// Chatter
-static bool debug = false;	// Do not go into background
+bool verbose = false;		///< Chatter
+static bool debug = false;	///< Do not go into background
 
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
@@ -56,59 +56,60 @@ static bool debug = false;	// Do not go into background
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
 // Silent Swtich
-static const char* const SILENT_SWITCH = "GPIO18";	// GPIO for silence
-static GpioPin SilentGPIO(SILENT_SWITCH);		// The pin for silence
+static const char* const SILENT_SWITCH = "GPIO18";	///< GPIO for silence
+static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
 						
 // H2 Signal
-static const int H2_WAIT = 5;	// Turn lunar for 5 seconds
+static const int H2_WAIT = 5;	///< Turn lunar for 5 seconds
 
 // Crossing arm
-static const int XING_WAIT = 20;// Come down for 20 seconds
+static const int XING_WAIT = 20;///< Come down for 20 seconds
 
 // Track cars
-static const int CAR_WAIT = 6;	// Track cars move from indicator to indicator every 6 seconds
+static const int CAR_WAIT = 6;	///< Track cars move from indicator to indicator every 6 seconds
 
 // 4 White lights
-static const int W3_WAIT = 5;	// Wait five seconds between changes
+static const int W3_WAIT = 5;	///< Wait five seconds between changes
 // 3 Color lights
-static const int C3_WAIT = 5;	// Wait five seconds between changes
+static const int C3_WAIT = 5;	///< Wait five seconds between changes
 
 // Wig Wag / Bell wait
-static const int WW_WAIT = 15;	// Longer time for wig wag
-static const int BELL_WAIT = 2;	// Shorter time for bells
-static const time_t AFTER_BELL = 15;	// Sleep after ringing bell
-static const time_t AFTER_WW = 15;	// Sleep after ringing doing wig wag
+static const int WW_WAIT = 15;	///< Longer time for wig wag
+static const int BELL_WAIT = 2;	///< Shorter time for bells
+static const time_t AFTER_BELL = 15;	///< Sleep after ringing bell
+static const time_t AFTER_WW = 15;	///< Sleep after ringing doing wig wag
 
 
 // Noise reduction wait
-static const int NOISE_WAIT = 5;	// 5 seconds each noise reduction step
+static const int NOISE_WAIT = 5;	///< 5 seconds each noise reduction step
 
 
+/// Function that runs a signal handler thread
 typedef void *(*thread_function) (void *);
 
-// List of all the handlers 
+/// List of all the handlers
 enum class HANDLER_ID {
-    HANDLE_H2,		// H2 dwarf spotlight at entrance
-    HANDLE_W4,		// 4 White light indicator (dwarf)
-    HANDLE_ARM,		// Crossing arm
+    HANDLE_H2,		///< H2 dwarf spotlight at entrance
+    HANDLE_W4,		///< 4 White light indicator (dwarf)
+    HANDLE_ARM,		///< Crossing arm
 
     // South
-    HANDLE_C3,		// 3 color lights (set)
+    HANDLE_C3,		///< 3 color lights (set)
 
     // East
-    HANDLE_LWW,		// Lower quadrant wig wag
-    HANDLE_BELL,	// Crossing bell
-    HANDLE_UWW,		// Upper quadrant wig wag
+    HANDLE_LWW,		///< Lower quadrant wig wag
+    HANDLE_BELL,	///< Crossing bell
+    HANDLE_UWW,		///< Upper quadrant wig wag
 
     // West
-    HANDLE_GRISWALD,	// Griswald rotating banner
-    HANDLE_ROUND,	// Big round signal
-    HANDLE_CAR,		// Track car indicator
+    HANDLE_GRISWALD,	///< Griswald rotating banner
+    HANDLE_ROUND,	///< Big round signal
+    HANDLE_CAR,		///< Track car indicator
 
-    HANDLE_NOISE,	// Noise supression function
-    HANDLE_LAST		// Last handler (not a real item)
+    HANDLE_NOISE,	///< Noise supression function
+    HANDLE_LAST		///< Last handler (not a real item)
 };
-// Names of the buttons listed above (must stay sinked).
+/// Names of the buttons listed above (must stay sinked).
 static const char* const BUTTON_NAMES[] = {
     "H2 Dwarf",
     "4 White",
@@ -123,10 +124,10 @@ static const char* const BUTTON_NAMES[] = {
     nullptr
 };
 
-static const HANDLER_ID HANDLE_FIRST = HANDLER_ID::HANDLE_H2;	// First handler
+static const HANDLER_ID HANDLE_FIRST = HANDLER_ID::HANDLE_H2;	///< First handler
 
-// Check the BUTTONS definition in buttons.h
-// Must match handler_array below
+/// Check the BUTTONS definition in buttons.h
+/// Must match handler_array below
 static HANDLER_ID button_handler_map[] = {
     // North side
     HANDLER_ID::HANDLE_H2,	// [0] H2 dwarf spotlight at entrance
@@ -147,29 +148,31 @@ static HANDLER_ID button_handler_map[] = {
     HANDLER_ID::HANDLE_CAR,	// [9] Track car indicator
 };
 
+/**
+ * @brief Information about one signal handler thread
+ */
 struct handler_info {
-    thread_function funct;	// Function to handle the item
-    sem_t sem;			// Semaphore that controls us
-    const char* const name;	// Name of the handler
-    enum HANDLER_ID id;		// ID Number of the handler
+    thread_function funct;	///< Function to handle the item
+    sem_t sem;			///< Semaphore that controls us
+    const char* const name;	///< Name of the handler
+    enum HANDLER_ID id;		///< ID Number of the handler
 };
 
 #ifdef LOW_NOISE
-static const int SWITCH_LOW_NOISE = 1;	// The number of the "Low sound" switch
+static const int SWITCH_LOW_NOISE = 1;	///< The number of the "Low sound" switch
 
-static volatile bool LowNoiseActive = false;	// Are we in the low noise routine
+static volatile bool LowNoiseActive = false;	///< Are we in the low noise routine
 #else // LOW_NOISE
-static const bool LowNoiseActive = false;		// We don't have low noise
+static const bool LowNoiseActive = false;		///< We don't have low noise
 #endif // LOW_NOISE
 
-// Are the signals under control of the low noise function
+/// Are the signals under control of the low noise function
 static enum {SIGNAL_NORMAL, SIGNAL_LOW_NOISE} signal_mode = SIGNAL_NORMAL;
 
-/*
- * sem_clear -- Clear all pending semaphores
+/**
+ * @brief Clear all pending semaphores
  *
- * Parameters
- * 	sem -- Semaphore to deal with
+ * @param sem Semaphore to deal with
  */
 static void sem_clear(sem_t* const sem)
 {
@@ -177,12 +180,11 @@ static void sem_clear(sem_t* const sem)
 	continue;
 }
 
-/*
- * sem-wait-time -- Wait the specified amount of time or until a semaphore is triggered
+/**
+ * @brief Wait the specified amount of time or until a semaphore is triggered
  *
- * Parameters
- * 	sem -- Semaphore
- * 	wait -- How long to wait
+ * @param sem Semaphore
+ * @param wait How long to wait
  */
 static void sem_wait_time(sem_t* const sem, const time_t wait)
 {
@@ -201,22 +203,18 @@ static void* handle_uww(void* const me_v);
 static void* handle_bell(void* const me_v);
 static void* handle_arm(void* const me_v);
 static void* handle_griswald(void* const me_v);
-static void* handle_w4(void* const me_v);
-static void* handle_c3(void* const me_v);
-static void* handle_car(void* const me_v);
-static void* handle_lww(void* const me_v);
-static void* handle_uww(void* const me_v);
-static void* handle_bell(void* const me_v);
-static void* handle_arm(void* const me_v);
-static void* handle_griswald(void* const me_v);
 static void* handle_round(void* const me_v);
 #ifdef LOW_NOISE
 static void* handle_noise(void* const me_v);
 #else // LOW_NOISE
+/**
+ * @brief Low noise handler (stub -- LOW_NOISE is disabled)
+ * @return nullptr
+ */
 static void* handle_noise(void* const /*me_v*/){ return (nullptr);}
 #endif // LOW_NOISE
-/*
- * Array containing all the signal handlers 
+/**
+ * @brief Array containing all the signal handlers
  */
 static struct handler_info handler_array[] = {
     {
@@ -282,11 +280,11 @@ static struct handler_info handler_array[] = {
     }
 };
 
-/*
- * push -- Push a button
+/**
+ * @brief Push a button
  *
- * Returns
- * 	the result of the push
+ * @param id The handler to trigger
+ * @return the result of the push
  */
 static std::string push(HANDLER_ID id)
 {
@@ -297,7 +295,7 @@ static std::string push(HANDLER_ID id)
     return ("OK");
 }
 /**
- * Set a relay to the given state
+ * @brief Set a relay to the given state
  *
  * @param ThreadName Name of the current thread
  * @param Relay Relay ID
@@ -309,13 +307,13 @@ static void relay(const char* const ThreadName, const RELAY_NAME Relay, const RE
     auto ModuleId = RelayInfo[static_cast<unsigned int>(Relay)].ModuleId;
     RelayInfo[static_cast<unsigned int>(Relay)].FunctPtr(ThreadName, ModuleId, State);
 }
-/*
- * handle_h2 -- Handle the h2 signal
+/**
+ * @brief Handle the h2 signal
  *
  * When the button is pressed, turn the signal red for a few seconds.
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_h2(void* me_v) {
     // Pointer to the information for the
@@ -337,14 +335,13 @@ static void* handle_h2(void* me_v) {
 }
 
 
-/*
- * generic_ww -- generic function to handle all wig wags and bell
+/**
+ * @brief Generic function to handle all wig wags and bell
  *
- * Parameters
- * 	me -- Information about me
- *	relay_id -- Relay to turn on and off
- *	time -- Time to sound the item
- *	AfterTime -- Time to wait afterwards in seconds
+ * @param me Information about me
+ * @param relay_id Relay to turn on and off
+ * @param WaitTime Time to sound the item in seconds
+ * @param AfterTime Time to wait afterwards in seconds
  */
 static void generic_ww(
 	struct handler_info* const me, 
@@ -396,13 +393,13 @@ static void generic_ww(
 	ww_lock.unlock();
     }
 }
-/*
- * handle_lww -- Handle lower wig wag
+/**
+ * @brief Handle lower wig wag
  *
  * Signal rests on off.   Button press turns on
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_lww(void* me_v) 
 {
@@ -412,13 +409,13 @@ static void* handle_lww(void* me_v)
     generic_ww(me, RELAY_NAME::LWW, WW_WAIT, AFTER_WW);
     return (NULL);
 }
-/*
- * handle_uww -- Handle upper wig wag
+/**
+ * @brief Handle upper wig wag
  *
  * Signal rests on off.   Button press turns on
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_uww(void* me_v) 
 {
@@ -428,13 +425,13 @@ static void* handle_uww(void* me_v)
     generic_ww(me, RELAY_NAME::UWW, WW_WAIT, AFTER_WW);
     return (NULL);
 }
-/*
- * handle_bell -- Handle crossing bell
+/**
+ * @brief Handle crossing bell
  *
  * Signal rests on off.   Button press turns on
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_bell(void* me_v) 
 {
@@ -444,13 +441,13 @@ static void* handle_bell(void* me_v)
     generic_ww(me, RELAY_NAME::BELL, BELL_WAIT, AFTER_BELL);
     return (NULL);
 }
-/*
- * handle_arm -- Handle crossing arm
+/**
+ * @brief Handle crossing arm
  *
  * Signal rests on off.   Button press turns on
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_arm(void* me_v) 
 {
@@ -477,13 +474,13 @@ static void* handle_arm(void* me_v)
     }
     return (NULL);
 }
-/*
- * handle_griswald -- Handle griswald rotating banner
+/**
+ * @brief Handle griswald rotating banner
  *
  * Signal rests on off.   Button press turns on
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_griswald(void* me_v) 
 {
@@ -511,13 +508,13 @@ static void* handle_griswald(void* me_v)
     return (NULL);
 }
 
-/*
- * handle_car -- Handle the track car indicator
+/**
+ * @brief Handle the track car indicator
  *
  * Signal rests on off.   Button press turns on
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_car(void* me_v) 
 {
@@ -598,8 +595,8 @@ static void* handle_car(void* me_v)
     return (NULL);
 }
 #ifdef LOW_NOISE
-/*
- * LowNoiseStart -- Start low noise mode
+/**
+ * @brief Start low noise mode
  */
 static void LowNoiseStart() 
 {
@@ -619,8 +616,8 @@ static void LowNoiseStart()
     relay(NAME, RELAY_NAME::GRISWALD,  RELAY_STATE::RELAY_ON);
     relay(NAME, RELAY_NAME::G_LIGHTS,  RELAY_STATE::RELAY_OFF);
 }
-/*
- * LowNoiseStop -- move the signals for low noise
+/**
+ * @brief Move the signals for low noise
  */
 static void LowNoiseStop() 
 {
@@ -679,7 +676,7 @@ static void LowNoiseStop()
 }
 #endif // LOW_NOISE
 /**
- * Set the relay state for vlb or tall to the given state
+ * @brief Set the relay state for vlb or tall to the given state
  *
  * @param current_state The current state (updated)
  * @param wanted_state  Where we want to be
@@ -698,15 +695,15 @@ static void set_state(RELAY_STATE current_state[3],
 	}
     }
 }
-/*
- * handle_c3 -- VLB and tall lights
+/**
+ * @brief VLB and tall lights
  *
  * Signal rests on "all off"
  * 	Button press moves to red -> yellow -> green -> all off
  * 	Button press during this sequence advances to the next state
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_c3(void* me_v) 
 {
@@ -779,15 +776,15 @@ static void* handle_c3(void* me_v)
     }
     return (NULL);
 }
-/*
- * handle_round -- Handle the big round 3 color light
+/**
+ * @brief Handle the big round 3 color light
  *
  * Signal rests on "all off"
  * 	Button press moves to red -> yellow -> green -> all off
  * 	Button press during this sequence advances to the next state
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_round(void* me_v) 
 {
@@ -841,15 +838,15 @@ static void* handle_round(void* me_v)
     }
     return (NULL);
 }
-/*
- * handle_w4 -- Handle the four white light signal
+/**
+ * @brief Handle the four white light signal
  *
  * Signal rests on "Yellow"
  * 	Button press moves to red -> yellow -> green -> yellow
  * 	Button press during this sequence advances to the next state
  *
- * Parameters
- * 	me_v -- Pointer to the information for this handler
+ * @param me_v Pointer to the information for this handler
+ * @return Never returns (thread runs forever)
  */
 static void* handle_w4(void* me_v) 
 {
@@ -894,8 +891,8 @@ static void* handle_w4(void* me_v)
     return (NULL);
 }
     
-/*
- * lamp_test -- Turn on all lamps.  
+/**
+ * @brief Turn on all lamps.
  */
 static void lamp_test(void)
 {
@@ -912,13 +909,11 @@ static void lamp_test(void)
     relay("lamp_test", RELAY_NAME::WHITE,       RELAY_STATE::RELAY_ON);
 }
 
-/*
- * do_button  -- Push a button
+/**
+ * @brief Push a button
  *
- * Parameters
- * 	button -- The button to push
- * Returns
- * 	Result of the push
+ * @param button The button to push
+ * @return Result of the push
  */
 static std::string do_button(const char button)
 {
@@ -949,8 +944,10 @@ static std::string do_button(const char button)
     }
 }
 
-/*
- * status -- print the status of each relay an input
+/**
+ * @brief Print the status of each relay an input
+ *
+ * @return Status report (currently "TBD")
  */
 static std::string status(void)
 {
@@ -974,8 +971,10 @@ static std::string status(void)
     return ("TBD");
 }
 
-/*
- * get_ip_address -- Return the IP address of the interface wlan0
+/**
+ * @brief Return the IP address of the interface wlan0
+ *
+ * @return The IP address as a dotted string
  */
 static std::string get_ip_address(void)
 {
@@ -997,8 +996,11 @@ static std::string get_ip_address(void)
     /* return result */
     return (inet_ntoa(((struct sockaddr_in *)&ifr.ifr_addr)->sin_addr));
 }
-/*
- * do_cmd -- Process a command
+/**
+ * @brief Process a command
+ *
+ * @param cmd The command line (first character is the command)
+ * @return Result of the command, sent back to the user
  */
 static std::string do_cmd(const char* const cmd)
 {
@@ -1035,8 +1037,8 @@ static std::string do_cmd(const char* const cmd)
     // Can never reach here
     abort();
 }
-/*
- * cmd_line -- Process the command line
+/**
+ * @brief Process the command line
  */
 static void cmd_line(void)
 {
@@ -1051,8 +1053,8 @@ static void cmd_line(void)
 	std::cout << result << std::endl;
     }
 }
-/*
- * usage -- Tell someone how to use the thing
+/**
+ * @brief Tell someone how to use the thing
  */
 static void usage(void)
 {
@@ -1065,11 +1067,11 @@ static void usage(void)
 }
 
 
-/*
- * cmd_socket -- process the commands on a socket
+/**
+ * @brief Process the commands on a socket
  *
- * Parameters
- *     x_client_fd -- The socket we are working on
+ * @param x_client_id The socket we are working on (fd cast to a pointer)
+ * @return Never returns; the thread exits with pthread_exit()
  */
 static void* cmd_socket(void* x_client_id)
 {
@@ -1109,10 +1111,12 @@ static void* cmd_socket(void* x_client_id)
     }
 }
 
-// The socket that controls this program
+/// The socket that controls this program
 static const char* const socket_path = "/tmp/garden.control";
-/*
- * start_socket -- Create a socket and a thread to listen to it
+/**
+ * @brief Create a socket and a thread to listen to it
+ *
+ * @return Never returns normally
  */
 static void* start_socket(void*)
 {
@@ -1162,11 +1166,10 @@ static void* start_socket(void*)
     return (0);
 }
 
-/*
- *  drain -- Dump all input from a fd
- * 
- * Parameters
- *	fd -- FD to drain
+/**
+ * @brief Dump all input from a fd
+ *
+ * @param fd FD to drain
  */
 static void drain(const int fd) 
 {
@@ -1193,8 +1196,10 @@ static void drain(const int fd)
 	}
     }
 }
-/*
- * input_thread -- Read the input device and control the relays
+/**
+ * @brief Read the input device and control the relays
+ *
+ * @return Never returns
  */
 static void* input_thread(void*)
 {
@@ -1240,6 +1245,14 @@ static void* input_thread(void*)
     }
 }
 
+/**
+ * @brief Start the relays, the command socket, the input thread and
+ * 	one thread per signal handler.
+ *
+ * @param argc Number of arguments
+ * @param argv The arguments (see usage())
+ * @return Never returns normally
+ */
 int main(int argc, char *argv[])
 {
     try {
@@ -1283,6 +1296,17 @@ int main(int argc, char *argv[])
 	OrigRelay::RelaySetup();
 	Saint1.Init();
 	Saint2.Init();
+
+	// The silence switch must be opened before any handler calls
+	// SilentGPIO.Get(), or Get() dereferences a null request.
+	try {
+	    SilentGPIO.OpenInput();
+	}
+	catch (std::exception& error) {
+	    syslog(LOG_ERR, "Unable to open silence switch %s: %s -- abort",
+		    SILENT_SWITCH, error.what());
+	    exit(8);
+	}
 
 	pthread_t socket_id;	// ID number of the handler
 	if (pthread_create(&socket_id, NULL, start_socket, NULL)) {

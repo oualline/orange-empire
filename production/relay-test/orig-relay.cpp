@@ -1,3 +1,6 @@
+/**
+ * @brief Driver for the original Numato 16 channel USB relay board
+ */
 #undef RELAY_DEBUG
 #include <string>
 #include <iostream>
@@ -17,24 +20,26 @@
  
 namespace OrigRelay {
 
-bool Simulate = false;	// Do not really do the work
-bool Verbose = false;	// Chatter?
-/*
+bool Simulate = false;	///< Do not really do the work
+bool Verbose = false;	///< Chatter?
+/**
+ * @brief Possible names of the relay device
+ *
  * Due to the linux kernel changing the low leval naming conventions and
  * Numato labs improving their firmware, the name of the actual device
- * changes.  We're going to try the following in order to figure out 
+ * changes.  We're going to try the following in order to figure out
  * which one is actually connected.
  */
 #define RELAY_DEVICE1 "/dev/serial/by-id/usb-Microchip_Technology_Inc._CDC_RS-232_Emulation_Demo-if00"
-#define RELAY_DEVICE2 "/dev/serial/by-id/usb-Numato_Systems_Pvt._Ltd._Numato_Lab_16_Channel_USB_Relay_Module-if00"
-#define RELAY_DEVICE3 "/dev/serial/by-id/usb-Numato_Systems_Pvt._Ltd._Numato_Lab_2_Channel_USB_Powered_Relay_Module-if00"
-static int relay_fd = -1;	// FD of the serial connection to the realy
+#define RELAY_DEVICE2 "/dev/serial/by-id/usb-Numato_Systems_Pvt._Ltd._Numato_Lab_16_Channel_USB_Relay_Module-if00"	///< Second device name to try
+#define RELAY_DEVICE3 "/dev/serial/by-id/usb-Numato_Systems_Pvt._Ltd._Numato_Lab_2_Channel_USB_Powered_Relay_Module-if00"	///< Third device name to try
+static int relay_fd = -1;	///< FD of the serial connection to the realy
 
-// Mutex so we do access one operation at a time
+/// Mutex so we do access one operation at a time
 static pthread_mutex_t relay_mutex = PTHREAD_MUTEX_INITIALIZER;
 
 /**
- * Lock the relay system so we are thread safe
+ * @brief Lock the relay system so we are thread safe
  *
  * @throws RelayError if something is wrong with the mutex
  */
@@ -44,7 +49,7 @@ static inline void relay_lock()
 	throw RelayError("Could not lock relay system");
 }
 /**
- * Unlock the relay system
+ * @brief Unlock the relay system
  *
  * @throws RelayError if something is wrong with the mutex
  */
@@ -54,8 +59,8 @@ static inline void relay_unlock()
 	throw RelayError("Could not unlock relay system");
 }
 /**
- * Read a single character from the relay
- * 
+ * @brief Read a single character from the relay
+ *
  * @returns The character read
  * @throws RelayError if no response within a given time or read/poll error
  */
@@ -79,8 +84,8 @@ static char read_ch(void)
     }
     return (ch);
 }
-/*
- * RawRelay_send -- Send a command to the relay
+/**
+ * @brief Send a command to the relay
  *
  * @param cmd Command to send
  *
@@ -119,7 +124,7 @@ static void RawRelay_send(const std::string& cmd)
     }
 }
 /**
- * Do a relay command directly to the device
+ * @brief Do a relay command directly to the device
  *
  * @param cmd Command to send
  * @throws RelayError If an error occurs
@@ -141,8 +146,8 @@ static void RawRelay(const std::string& cmd)
     }
     relay_unlock();
 }
-/*
- * Send raw relay command and get response
+/**
+ * @brief Send raw relay command and get response
  *
  * @param cmd Command to send
  * @returns The response
@@ -181,7 +186,7 @@ static std::string RawRelay_response(const std::string& cmd)
 }
 
 /**
- * Reset the relay board.
+ * @brief Reset the relay board.
  *
  * All relays are off
  * All GPIO set as input
@@ -192,9 +197,9 @@ void RelayReset(void)
 }
 
 /**
- * Locate the relay device		
- *							
- * @returns Name of the device				
+ * @brief Locate the relay device
+ *
+ * @returns Name of the device
  *
  * @throws RelayError if no such device
  */
@@ -207,7 +212,7 @@ static const char* find_device(void)
 }
 
 /**
- * Open the relay device 
+ * @brief Open the relay device
  *
  * @throws RelayError if an error occurs
  */
@@ -268,8 +273,9 @@ void RelaySetup(void)
 }
 
 /**
- * Return the status of a given relay
+ * @brief Return the status of a given relay
  *
+ * @param RelayNumber The relay to read
  * @returns The result of a relay read
  *
  * @throws RelayError if an error occurs
@@ -287,19 +293,19 @@ std::string RelayStatus(const unsigned int RelayNumber)
     std::string result = RawRelay_response(cmd.str());
     return (result);
 }
-/*
- * Set the state of a relay
+/**
+ * @brief Set the state of a relay
  *
  * @param ThreadName Name of who's turning on the relay
- * @param RelayNumber  The name of the relay
+ * @param RelayNumber The number of the relay
  * @param state The state we want to set the relay to
  *
  * @throws RelayError If an error occurs
  */
 void Relay(
-	const char* const ThreadName,	// Name of the thread doing the change
-	const unsigned int RelayNumber, // The name of the relay
-	const enum RELAY_STATE state	// The state of the relay
+	const char* const ThreadName,	
+	const unsigned int RelayNumber, 
+	const enum RELAY_STATE state	
 ) {
     if (Verbose) {
 	syslog(LOG_INFO, "THREAD: %s RELAY %s: STATE: %s",

@@ -1,10 +1,11 @@
-/*
- * button_avr -- Lock on to the AVR teensey keyboard device and send
+/**
+ * @brief Lock on to the AVR teensey keyboard device and send
  * 	button codes to the garden pipeline
  *
  * Note: Because of the way the teensy is laid out we have the following
  * key->button mapping
- * 
+ *
+ * @verbatim
  * Pin	  Signal  Key  Code
  * Pin 1  GND     --   --
  * Pin 2  B0	  A    0
@@ -16,6 +17,7 @@
  * Pin 8  D1	  N    6
  * Pin 9  D2	  O    7
  * Pin 10 D3	  P    8
+ * @endverbatim
  */
 #include <iostream>
 #include <stdlib.h>
@@ -28,8 +30,10 @@
 
 #include "device.h"
 
-/*
- * grab_dev -- Get exclusive use of the device
+/**
+ * @brief Get exclusive use of the device
+ *
+ * @param fd FD of the input device
  */
 static void grab_dev(const int fd) 
 {
@@ -38,11 +42,11 @@ static void grab_dev(const int fd)
 	exit(8);
     }
 }
-/*
- * get_key -- Read a key from a keyboard
+/**
+ * @brief Read a key from a keyboard
  *
- * Parameters
- * 	fd -- FD of the keyboard
+ * @param fd FD of the keyboard
+ * @return Key code of the key pressed, or -1 on a read error
  */
 static int get_key(const int fd)
 {
@@ -65,7 +69,7 @@ static int get_key(const int fd)
     }
 }
 /**
- * Send a button to the garden code
+ * @brief Send a button to the garden code
  *
  * @param out_fd FD to send data to
  * @param button The button to send
@@ -80,11 +84,10 @@ static void SendKey(const int out_fd, const BUTTONS button)
     }
 }
 
-/*
- * generic_input -- Read an input device and handle the key presses
+/**
+ * @brief Read an input device and handle the key presses
  *
- * Parameters
- * 	device -- Device to read
+ * @param device Device to read
  */
 static void generic_input(const char* const device)
 {
@@ -166,6 +169,13 @@ static void generic_input(const char* const device)
     }
 }
 
+/**
+ * @brief Read the Teensy keyboard and send buttons to garden
+ *
+ * @param argc Number of arguments
+ * @param argv The arguments (-s log to stdout)
+ * @return Never returns
+ */
 int main(int argc, char* argv[])
 {
     bool stdout_log = false;	// Send log messages to stdout
