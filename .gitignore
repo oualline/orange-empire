@@ -10,3 +10,10 @@ production/signal-prog/button_avr
 production/signal-prog/button_test
 production/signal-prog/button_type
 production/signal-prog/garden
+*.elf
+*.map
+*.lss
+*.lst
+*.sym
+*.eep
+.dep/

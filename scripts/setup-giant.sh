@@ -36,11 +36,12 @@ adduser --disabled-password --gecos "" --uid 1001 --gid 1004 garden
 usermod -G input garden
 usermod -G dialout garden
 
-chpasswd <<EOF
-pi:Small+Power
-garden:Big/Boy
-root:Station!Master
-EOF
+# Passwords are kept out of the repository.  See private.example/password.sh
+if [ ! -f /root/etc/password.sh ] ; then
+    echo "File /root/etc/password.sh must be there (see private.example)"
+    exit 8
+fi
+bash /root/etc/password.sh
 
 echo "Still uses part2 -- rework"
 exit 8

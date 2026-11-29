@@ -201,6 +201,14 @@ static void* handle_uww(void* const me_v);
 static void* handle_bell(void* const me_v);
 static void* handle_arm(void* const me_v);
 static void* handle_griswald(void* const me_v);
+static void* handle_w4(void* const me_v);
+static void* handle_c3(void* const me_v);
+static void* handle_car(void* const me_v);
+static void* handle_lww(void* const me_v);
+static void* handle_uww(void* const me_v);
+static void* handle_bell(void* const me_v);
+static void* handle_arm(void* const me_v);
+static void* handle_griswald(void* const me_v);
 static void* handle_round(void* const me_v);
 #ifdef LOW_NOISE
 static void* handle_noise(void* const me_v);
@@ -249,12 +257,12 @@ static struct handler_info handler_array[] = {
     }, {
 	handle_griswald,	// 7
 	{{0}},
-	"car",
+	"griswald",
 	HANDLER_ID::HANDLE_GRISWALD
     }, {
 	handle_round,		// 8
 	{{0}},
-	"car",
+	"round",
 	HANDLER_ID::HANDLE_ROUND
     }, {
 	handle_car,		// 9
@@ -401,7 +409,7 @@ static void* handle_lww(void* me_v)
     // Pointer to the information for the
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
 
-    generic_ww(me, RELAY_NAME::LWW, AFTER_WW);
+    generic_ww(me, RELAY_NAME::LWW, WW_WAIT, AFTER_WW);
     return (NULL);
 }
 /*
@@ -417,7 +425,7 @@ static void* handle_uww(void* me_v)
     // Pointer to the information for the
     struct handler_info* me = reinterpret_cast<struct handler_info*>(me_v);
 
-    generic_ww(me, RELAY_NAME::UWW, AFTER_WW);
+    generic_ww(me, RELAY_NAME::UWW, WW_WAIT, AFTER_WW);
     return (NULL);
 }
 /*
@@ -915,7 +923,7 @@ static void lamp_test(void)
 static std::string do_button(const char button)
 {
     // TODO: Update for new buttons
-    switch (static_cast<BUTTONS>(button-'0')) {
+    switch (static_cast<BUTTONS>(button)) {
 	case BUTTONS::H2:
 	    return (push(HANDLER_ID::HANDLE_H2));
 	case BUTTONS::W4:
@@ -997,17 +1005,19 @@ static std::string do_cmd(const char* const cmd)
     switch (cmd[0]) {
 	case 'r':
 	    OrigRelay::RelayReset();
-	    break;
+	    return ("OK");
 	case 'i':
 	    return(get_ip_address() + "\n");
 	case 't':
 	    lamp_test();
 	    return ("OK");
-	case 'l':
+	case 'l': {
+	    std::ostringstream result;	// List of buttons
 	    for (unsigned int i = 0; BUTTON_NAMES[i] != nullptr; ++i) {
-		std::cout << i << ": " << BUTTON_NAMES[i];
+		result << i << ": " << BUTTON_NAMES[i] << '\n';
 	    }
-	    break;
+	    return (result.str());
+	}
 	case 'b':
 	    return (do_button(cmd[1]));
 	case 's':
@@ -1072,11 +1082,14 @@ static void* cmd_socket(void* x_client_id)
 
 	char buf[50];	// Buffer containing the line we ared
 
-	if (read(client_fd, buf, sizeof(buf)) <= 0) {
+	// Read the command, leaving room for the terminating null
+	ssize_t read_size = read(client_fd, buf, sizeof(buf)-1);
+	if (read_size <= 0) {
 	    syslog(LOG_INFO, "Command process %ld exited", pthread_self());
 	    close(client_fd);
 	    pthread_exit(0);
 	}
+	buf[read_size] = '\0';
 	if (buf[0] == 'x') {
 	    close(client_fd);
 	    pthread_exit(0);
