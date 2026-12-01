@@ -4,11 +4,12 @@
  * Usage: ding <ding-us>
  */
 #include <iostream>
+#include <stdlib.h>
 #include <unistd.h>
 
-#include <wiringPi.h>
+#include "gpio.h"
 
-static const int BELL_GPIO = 29;	///< wiringPi pin for the bell
+static const char* const BELL_GPIO = "GPIO21";	///< Pin for the bell (wiringPi pin 29)
 
 /**
  * @brief Turn the bell on for the given time, then off
@@ -20,18 +21,23 @@ static const int BELL_GPIO = 29;	///< wiringPi pin for the bell
 int main(int argc, char* argv[])
 {
     if (argc != 2) {
-	std::cerr << "Usage is " << argv[0] << " <ding-ms>" << std::endl;
+	std::cerr << "Usage is " << argv[0] << " <ding-us>" << std::endl;
 	exit(8);
     }
     // Time to sleep for the bell
     useconds_t sleep_time = atol(argv[1]);
 
-    wiringPiSetup();	// Setup the GPI
-    pinMode(BELL_GPIO, OUTPUT);
+    GpioPin Bell(BELL_GPIO);	// The bell
+    try {
+	Bell.OpenOutput(false);
+    }
+    catch (const std::exception& error) {
+	std::cerr << "Unable to open bell " << BELL_GPIO << ": " << error.what() << std::endl;
+	exit(8);
+    }
 
-    digitalWrite(BELL_GPIO, 1);
+    Bell.Set(true);
     usleep(sleep_time);
-    digitalWrite(BELL_GPIO, 0);
+    Bell.Set(false);
     return (0);
 }
-

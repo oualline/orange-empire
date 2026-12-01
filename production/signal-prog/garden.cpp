@@ -159,7 +159,9 @@ struct handler_info {
 };
 
 #ifdef LOW_NOISE
-static const int SWITCH_LOW_NOISE = 1;	///< The number of the "Low sound" switch
+/// The "Low sound" switch (was wiringPi pin 1)
+static const char* const SWITCH_LOW_NOISE = "GPIO18";
+static GpioPin LowNoiseGPIO(SWITCH_LOW_NOISE);	///< The pin for the low noise switch
 
 static volatile bool LowNoiseActive = false;	///< Are we in the low noise routine
 #else // LOW_NOISE
@@ -361,14 +363,14 @@ static void generic_ww(
 	    syslog(LOG_ERR, "%s: ERROR: Semaphore failed -- abort ", me->name);
 	    exit(8);
 	}
-	if (SilentGPIO.Get()) {
+	if (SilentGPIO.Get() == GPIO_STATE::GPIO_ON) {
 	    continue;
 	}
 #ifdef LOW_NOISE
 	if (LowNoiseActive)
 	    continue;
 
-	if (digitalRead(SWITCH_LOW_NOISE) != 0) {
+	if (LowNoiseGPIO.Get()) {
 	    LowNoiseActive = true;
 	    LowNoiseStart();
 	}
@@ -465,7 +467,7 @@ static void* handle_arm(void* me_v)
 	    syslog(LOG_ERR, "arm: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
-	if (!SilentGPIO.Get()) {
+	if (SilentGPIO.Get() == GPIO_STATE::GPIO_OFF) {
 	    relay(me->name, RELAY_NAME::XING_BELL, RELAY_STATE::RELAY_ON);
 	}
 	relay(me->name, RELAY_NAME::XING_LIGHT, RELAY_STATE::RELAY_ON);
@@ -945,12 +947,26 @@ static std::string do_button(const char button)
 }
 
 /**
- * @brief Print the status of each relay an input
+ * @brief Report the state of the silent switch
  *
- * @return Status report (currently "TBD")
+ * garden owns the GPIO line, so other programs (silent_switch) ask us
+ * for it with the 'g' command.
+ *
+ * @return "Silent is on" or "Silent is off"
+ */
+static std::string silent_status(void)
+{
+    return (SilentGPIO.Get() == GPIO_STATE::GPIO_ON ? "Silent is on" : "Silent is off");
+}
+
+/**
+ * @brief Print the status of each relay and input
+ *
+ * @return Status report (relay status is still TBD)
  */
 static std::string status(void)
 {
+    std::ostringstream result;	// Result of the status
 #ifdef QQQ
     static const char* names[] = {
 #define D(x,y,z,q) y
@@ -958,17 +974,19 @@ static std::string status(void)
 #undef D
     };
 
-    std::ostringstream result;	// Result of the status
     for (int i = 0; i <= LAST_RELAY; ++i) {
-	result << "Relay " << i << ":[" << names[i] << "] state " << 
+	result << "Relay " << i << ":[" << names[i] << "] state " <<
 		relay_status(static_cast<enum RELAY_NAME>(i)) << std::endl;
     }
-    for (int i = 0; i < 2; ++i) {
-	result << "GPIO " << i << " state " << gpio_status(i) << std::endl;
-    }
-    return (result.str());
+#else // QQQ
+    result << "Relays: TBD" << std::endl;
 #endif // QQQ
-    return ("TBD");
+    result << SILENT_SWITCH << ": " << silent_status() << std::endl;
+#ifdef LOW_NOISE
+    result << SWITCH_LOW_NOISE << ": Low noise switch " <<
+	(LowNoiseGPIO.Get() ? "on" : "off") << std::endl;
+#endif // LOW_NOISE
+    return (result.str());
 }
 
 /**
@@ -1024,9 +1042,12 @@ static std::string do_cmd(const char* const cmd)
 	    return (do_button(cmd[1]));
 	case 's':
 	    return (status());
+	case 'g':
+	    return (silent_status());
 	default:
 	    return (
 		    "s -- Status\n"
+		    "g -- Silent switch status\n"
 		    "r -- reset\n"
 		    "i -- IP addr -- to console\n"
 		    "t -- lamp test\n"
@@ -1307,6 +1328,16 @@ int main(int argc, char *argv[])
 		    SILENT_SWITCH, error.what());
 	    exit(8);
 	}
+#ifdef LOW_NOISE
+	try {
+	    LowNoiseGPIO.OpenInput();
+	}
+	catch (std::exception& error) {
+	    syslog(LOG_ERR, "Unable to open low noise switch %s: %s -- abort",
+		    SWITCH_LOW_NOISE, error.what());
+	    exit(8);
+	}
+#endif // LOW_NOISE
 
 	pthread_t socket_id;	// ID number of the handler
 	if (pthread_create(&socket_id, NULL, start_socket, NULL)) {

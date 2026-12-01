@@ -12,8 +12,8 @@ OBJS=relay-test.o $(RELAY_OBJS) relay.o
 
 all: relay-test gpio-test
 
-gpio-test: gpio-test.cpp
-	$(CXX) -ggdb -o gpio-test gpio-test.cpp -lgpiod
+gpio-test: gpio-test.cpp gpio.cpp gpio.h
+	$(CXX) $(CXXFLAGS) -o gpio-test gpio-test.cpp gpio.cpp $(LIBS)
 
 install:
 	@echo "Nothing to install"

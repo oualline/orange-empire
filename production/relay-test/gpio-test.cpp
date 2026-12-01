@@ -1,33 +1,36 @@
 /**
- * @brief Toggle a GPIO pin (wiringPi pin 4) each time Enter is pressed
+ * @brief Toggle a GPIO pin (BCM GPIO23, was wiringPi pin 4) each time Enter is pressed
  */
 #include <iostream>
-#include <wiringPi.h>
+#include <string>
 #include <stdlib.h>
 
-static const int PIN=4;	///< wiringPi pin to toggle
+#include "gpio.h"
+
+static const char* const PIN = "GPIO23";	///< Pin to toggle (wiringPi pin 4)
 /**
  * @brief Toggle the pin each time Enter is pressed
  *
  * @return Never returns
  */
 int main() {
-    if (wiringPiSetup() != 0) {
-	std::cerr << "ERROR: wiringPiSetup returned error" << std::endl;
+    GpioPin ThePin(PIN);	// The pin we are toggling
+    try {
+	ThePin.OpenOutput(false);
+    }
+    catch (const std::exception& error) {
+	std::cerr << "ERROR: Unable to open " << PIN << ": " << error.what() << std::endl;
 	exit(8);
     }
-    pinMode(PIN, OUTPUT);
 
     while (true) {
 	std::cout << "Low" << std::endl;
-	digitalWrite(PIN, LOW);
-	std::string cmd;	// Commad
+	ThePin.Set(false);
+	std::string cmd;	// Command
 	std::getline(std::cin, cmd);
 
 	std::cout << "High" << std::endl;
-	digitalWrite(PIN, HIGH);
+	ThePin.Set(true);
 	std::getline(std::cin, cmd);
     }
 }
-
-

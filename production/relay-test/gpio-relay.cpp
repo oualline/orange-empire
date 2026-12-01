@@ -40,8 +40,11 @@ void RelayReset(void)
 {
     syslog(LOG_INFO, "Reset all relays");
     for (unsigned int i = 0; i <= static_cast<unsigned int>(RELAY_NAME::LAST_RELAY); ++i) {
-	RelayPins[i].OpenOutput();
-	RelayPins[i].Set(false);
+	// Only request the line the first time; later resets just turn it off
+	if (!RelayPins[i].IsOpen())
+	    RelayPins[i].OpenOutput(false);
+	else
+	    RelayPins[i].Set(false);
     }
 }
 

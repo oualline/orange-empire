@@ -61,8 +61,8 @@ process-key: process-key.cpp
 read-key: read-key.cpp
 	$(CXX) $(CXXFLAGS) -o read-key read-key.cpp
 
-ding: ding.cpp
-	$(CXX) $(CXXFLAGS) -o ding ding.cpp -lgpiodcxx
+ding: ding.cpp ../relay-test/gpio.cpp ../relay-test/gpio.h
+	$(CXX) $(CXXFLAGS) -I../relay-test -o ding ../relay-test/gpio.cpp ding.cpp -lgpiodcxx
 
 clean:
 	rm -f $(PROGS)

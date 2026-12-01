@@ -12,8 +12,6 @@ static const char* const BUTTON_PROG = "/home/garden/bin/button_avr";	///< Butto
 #include <signal.h>
 #include <unistd.h>
 
-#include <wiringPi.h>
-
 bool stdout_log = false;	///< Send log messages to stdout
 
 #define GARDEN_PID  "/var/run/garden.pid"	///< Garden pid file
