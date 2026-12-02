@@ -100,7 +100,7 @@ GPIO_STATE GpioPin::Get(void) const
 {
     std::lock_guard<std::mutex> Guard(Lock);
     assert(Request != nullptr);	// OpenInput() or OpenOutput() not called
-    return ((Request->get_value(Offset) == gpiod::line::value::ACTIVE) ? GPIO_STATE:GPIO_ON : GPIO_STATE::GPIO_OFF);
+    return ((Request->get_value(Offset) == gpiod::line::value::ACTIVE) ? GPIO_STATE::GPIO_ON : GPIO_STATE::GPIO_OFF);
 }
 
 /**

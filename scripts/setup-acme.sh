@@ -22,10 +22,7 @@ dtoverlay=gpio-ir,gpio_in_pin=18
 EOF
 #@@cp /etc/lirc/lircd.conf.dist /etc/lirc/lircd.conf
 
-sed -i -e 's/autologin pi/autologin garden/' /etc/systemd/system/autologin@.service
-#@@systemctl set-default multi-user.target
-#@@ln -fs /etc/systemd/system/autologin@.service /etc/systemd/system/getty.target.wants/getty@tty1.service
-#@@cp autologin.conf /etc/systemd/system/getty@tty1.service.d/autologin.conf
+
 systemctl daemon-reload
 
 systemctl enable lircd.service
@@ -36,6 +33,7 @@ systemctl start lircd.service
 #su -c "(cd /home/dev/orange/programs/production;make;make install)" dev
 
 su -c "(cd /home/dev/orange/programs/acme/acme;make -i install)" dev
+su -c "(cd /home/dev/orange/programs/systemd;make -i install)" dev
 usermod -a -G video pi
 usermod -a -G video garden
 usermod -a -G video dev

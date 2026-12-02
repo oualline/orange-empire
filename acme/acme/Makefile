@@ -16,7 +16,10 @@ SRCS= \
 CFLAGS=-DRELAY_ACME -g -Wall -Wextra -std=c++2a \
     -I../../production/relay-test/ 
 
-all: all-off acme master bell-diag conf ir
+PROGS=all-off acme master bell-diag conf ir
+PROGS_OBS= wind-demo short-demo long-demo 
+
+all: $(PROGS)
 
 ir: ir.cpp
 	g++ $(CFLAGS) -DTEST -o ir ir.cpp -lpthread
@@ -94,25 +97,22 @@ gpio-relay.o: ../../production/relay-test/gpio-relay.cpp
 	g++ $(CFLAGS) -c ../../production/relay-test/gpio-relay.cpp
 
 DESTDIR=/home/garden/bin
-install: acme master wind-demo short-demo long-demo setup.sh first.sh acme.conf vol_cmd.sh conf
+
+install: $(PROGS) 
+	mkdir -p $(DESTDIR)
 	-sudo killall acme master wind-demo short-demo long-demo 
-	sudo cp setup.sh first.sh acme master wind-demo short-demo long-demo vol_cmd.sh conf /home/garden/bin
-	sudo chown root $(DESTDIR)/master
-	sudo chmod u+s $(DESTDIR)/master
-	sudo chown root $(DESTDIR)/long-demo
-	sudo chmod u+s $(DESTDIR)/long-demo
-	sudo chown root $(DESTDIR)/short-demo
-	sudo chmod u+s $(DESTDIR)/short-demo
-	sudo chown root $(DESTDIR)/wind-demo
-	sudo chmod u+s $(DESTDIR)/wind-demo
+	sudo cp setup.sh first.sh $(PROGS) conf /home/garden/bin
+	for BINARY in $(PROGS); do			\
+	    sudo chown root $(DESTDIR)/$$BINARY;	\
+	    sudo chmod u+s $(DESTDIR)/$$BINARY;		\
+	done
 	sudo cp acme.conf /home/garden
 	sudo chown garden:garden /home/garden/acme.conf
-	sudo cp -r cooked /home/garden
-	sudo chown garden:garden /home/garden/cooked /home/garden/cooked/*
-	sudo cp -r acme.sound /home/garden
-	sudo chown garden:garden /home/garden/acme.sound /home/garden/acme.sound/*
-	sudo cp bashrc /home/garden/.bashrc
-	sudo chown garden:garden /home/garden/.bashrc
+	#sudo cp -r cooked /home/garden
+	#sudo chown garden:garden /home/garden/cooked /home/garden/cooked/*
+	#sudo cp -r acme.sound /home/garden
+	#sudo chown garden:garden /home/garden/acme.sound /home/garden/acme.sound/*
+	sudo cp start.sh $(DESTDIR)
 
 clean:
 	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag conf ir

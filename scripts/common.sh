@@ -25,6 +25,7 @@ addgroup --gid 1004 garden
 adduser --disabled-password --gecos "" --uid 1001 --gid 1004 garden
 usermod -G input garden
 usermod -G dialout garden
+usermod -G gpio garden
 
 addgroup --gid 1005 docent
 adduser --disabled-password --gecos "" --uid 1002 --gid 1005 docent
@@ -38,6 +39,7 @@ adduser --disabled-password --gecos "" --uid 1004 --gid 1007 date
 addgroup --gid 1100 dev
 adduser --disabled-password --gecos "" --uid 1100 --gid 1100 dev
 usermod -G adm,audio,cdrom,dialout,games,gpio,i2c,input,netdev,plugdev,render,spi,sudo,users,video dev
+
 cp 011_dev-nopasswd /etc/sudoers.d
 
 bash ./password.sh

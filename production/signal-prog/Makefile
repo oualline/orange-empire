@@ -22,6 +22,8 @@ install: all
 	sudo chown garden:input /home/garden/bin/button_avr
 	sudo chmod a+rx /home/garden/bin/button_avr
 	sudo chmod ug+s /home/garden/bin/button_avr
+
+	sudo cp start.sh /home/garden/bin
 	#
 	echo "Do a make install-etc to install etc files"
 

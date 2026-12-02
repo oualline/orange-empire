@@ -41,7 +41,7 @@ class GpioPin {
 	void OpenInput(const bool PullUp = true);
 	void OpenOutput(const bool InitialValue = false);
 	void Set(const bool Value);
-	GPIO_STATUS Get() const;
+	GPIO_STATE Get() const;
 	/// @return True if OpenInput() or OpenOutput() has been called
 	bool IsOpen() const { return (Request != nullptr); }
     private:

@@ -1,0 +1,242 @@
+###############################################################################
+# garden.service -- systemd unit for the garden controller
+#
+# Starts /home/garden/bin/start.sh automatically at boot, runs it as the
+# unprivileged user "garden", and restarts it if it crashes.
+#
+# Install location:  /etc/systemd/system/garden.service
+#
+# Quick reference (see INSTALL.md for the full procedure):
+#   sudo systemctl daemon-reload          # re-read unit files after editing
+#   sudo systemctl enable --now garden    # start now AND at every boot
+#   sudo systemctl status garden          # is it running? last few log lines
+#   sudo journalctl -u garden -f          # follow the program's output live
+#   sudo systemctl restart garden         # stop + start
+#   sudo systemctl disable --now garden   # stop now and don't start at boot
+#
+# Syntax notes:
+#   - Lines starting with "#" or ";" are comments.
+#   - Comments must be on their own line.  systemd does NOT support
+#     trailing comments: "User=garden  # comment" would make the user
+#     name "garden  # comment", and the unit would fail.
+#   - Section names ([Unit], [Service], [Install]) are case sensitive.
+#
+# Manual pages: systemd.unit(5), systemd.service(5), systemd.exec(5),
+#               systemd.kill(5)
+###############################################################################
+
+
+###############################################################################
+# [Unit] -- generic information about the unit and its ordering relative to
+# other units.  Nothing here is specific to services.
+###############################################################################
+[Unit]
+
+# Human readable name.  Shown by "systemctl status" and in boot messages.
+Description=Garden controller (/home/garden/bin/start.sh)
+
+# Where to find documentation.  "systemctl help garden" opens it.
+# Change or remove this if your docs live elsewhere.
+Documentation=https://github.com/oualline/orange-empire
+
+# Ordering: start only after the basic system is up and local filesystems
+# are mounted.  multi-user.target pulls this in, so "After=" alone is
+# enough to keep us from starting too early.
+#
+# network-online.target means "the network is actually configured", not
+# merely "the network stack has started".  If the garden program does not
+# use the network at all, you can delete both network-online.target lines;
+# the unit will then start a few seconds sooner at boot.
+#
+# Note: "After=" only controls ORDER.  "Wants=" is what actually asks
+# systemd to bring network-online.target up.  You normally need both.
+After=local-fs.target network-online.target
+Wants=network-online.target
+
+# Crash-loop protection.  If the service fails and is restarted more than
+# StartLimitBurst times within StartLimitIntervalSec, systemd gives up and
+# leaves it in the "failed" state rather than restarting forever.
+# (These two belong in [Unit], not [Service].)
+# To recover after hitting the limit:
+#   sudo systemctl reset-failed garden && sudo systemctl start garden
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+
+###############################################################################
+# [Service] -- how to run the program.
+###############################################################################
+[Service]
+
+# ---------------------------------------------------------------------------
+# Process type
+# ---------------------------------------------------------------------------
+# Type=simple means: the program stays in the FOREGROUND and keeps running
+# for as long as the service is "up".  systemd considers the service
+# started as soon as the process has been launched.
+#
+# This is the right choice if /home/garden/bin/start runs until it is
+# killed (a main loop that never returns).  It should NOT put itself into
+# the background, double-fork, or call daemon(); systemd already does the
+# job of daemonizing for you.
+#
+# If start is a script that launches the real program and then EXITS,
+# use instead:
+#     Type=forking
+#     PIDFile=/run/garden/garden.pid     (if the program writes one)
+# Otherwise systemd sees the script exit, thinks the service has died,
+# and kills everything it left behind.
+#
+# If start is a script that ends by running the real program, have the
+# script use "exec /path/to/program" on that last line so the program
+# replaces the shell and receives systemd's signals directly.
+Type=simple
+
+# ---------------------------------------------------------------------------
+# Who to run as
+# ---------------------------------------------------------------------------
+# The program runs as this user and that user's primary group instead of
+# root.  The account must already exist (see INSTALL.md); if it does not,
+# the service fails to start with status 217/USER.
+User=garden
+Group=garden
+
+# Extra groups the program needs for hardware access.  On a Raspberry Pi
+# the GPIO character devices (/dev/gpiochip*) used by libgpiod are often
+# owned by group "gpio".  Uncomment if the program needs GPIO and the
+# garden user cannot open /dev/gpiochip* (look for "Permission denied" in
+# the journal).  Add i2c, spi or dialout the same way if needed,
+# separated by spaces.  Every group listed must exist, or the unit
+# fails with status 216/GROUP.
+SupplementaryGroups=gpio dialout audio video
+
+# ---------------------------------------------------------------------------
+# What to run
+# ---------------------------------------------------------------------------
+# Directory the program starts in.  Relative paths used by the program
+# (config files, data files) are resolved from here.  The leading "-"
+# would make a missing directory non-fatal; without it, a missing
+# directory makes the start fail, which is what we want.
+WorkingDirectory=/home/garden
+
+# The command itself.  Must be an absolute path.  systemd does NOT run
+# this through a shell, so shell syntax (pipes, redirects, "&&", "~",
+# wildcards) will not work here.  If you need those, put them in a
+# script, or use:
+#     ExecStart=/bin/sh -c 'your shell command here'
+# The file must be executable (chmod 755) and readable by user garden.
+ExecStart=/home/garden/bin/start.sh
+
+# Optional: a command to run for a clean shutdown, before the process is
+# sent SIGTERM.  Leave commented out unless the program has a special
+# stop procedure.  $MAINPID is the PID of the ExecStart process.
+#ExecStop=/home/garden/bin/stop
+
+# ---------------------------------------------------------------------------
+# Environment
+# ---------------------------------------------------------------------------
+# Services do NOT read .bashrc or .profile, and they start with an almost
+# empty environment.  Set anything the program needs here.
+#
+# PYTHONUNBUFFERED=1 only matters if start is (or launches) Python: it
+# stops Python from buffering stdout, so print() output shows up in the
+# journal immediately.  It is harmless otherwise.
+Environment=PYTHONUNBUFFERED=1
+
+# Alternatively, keep settings in a separate file, one VAR=value per
+# line.  The "-" means "ignore it if the file does not exist".
+EnvironmentFile=-/etc/default/garden
+
+# ---------------------------------------------------------------------------
+# Restart policy
+# ---------------------------------------------------------------------------
+# on-failure: restart if the program exits with a non-zero status, is
+# killed by a signal, or times out.  A clean exit (status 0) is treated
+# as "I meant to stop" and is NOT restarted.
+#
+# Use "always" instead if the program should come back even after a
+# clean exit.
+Restart=on-failure
+
+# Wait this long before restarting, so a program that dies instantly does
+# not spin the CPU (and burn through StartLimitBurst in one second).
+RestartSec=10
+
+# ---------------------------------------------------------------------------
+# Stopping
+# ---------------------------------------------------------------------------
+# On "systemctl stop" (or at shutdown) systemd sends SIGTERM to the main
+# process, waits up to TimeoutStopSec, then sends SIGKILL.  Give the
+# program enough time to switch off relays / valves and close files.
+# If the program does not handle SIGTERM it will simply be terminated.
+TimeoutStopSec=30
+
+# control-group (the default): on stop, signal every process the service
+# started, not just the main one.  Ensures no stray child processes are
+# left running and holding GPIO lines.
+KillMode=control-group
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+# Anything the program writes to stdout or stderr goes to the systemd
+# journal, tagged with this identifier.  View it with:
+#     journalctl -u garden          (everything)
+#     journalctl -u garden -b       (since last boot)
+#     journalctl -u garden -f       (follow live, like tail -f)
+#     journalctl -t garden          (by identifier)
+# These are already the defaults; they are spelled out for clarity.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=garden
+
+# ---------------------------------------------------------------------------
+# Runtime / state directories (optional)
+# ---------------------------------------------------------------------------
+# systemd can create directories owned by User/Group each time the service
+# starts.  Paths are relative to /run, /var/lib and /var/log respectively.
+# Uncomment the ones the program uses.
+#
+# /run/garden      -- PID files, sockets.  Wiped at each stop/reboot.
+#RuntimeDirectory=garden
+# /var/lib/garden  -- persistent data (sensor history, schedules).
+#StateDirectory=garden
+# /var/log/garden  -- if the program writes its own log files.
+#LogsDirectory=garden
+
+# ---------------------------------------------------------------------------
+# Security hardening (optional)
+# ---------------------------------------------------------------------------
+# These limit what the program can do even if it is compromised or buggy.
+# They are commented out because a program that talks to hardware can
+# trip over them.  Enable them one at a time and restart, checking the
+# journal after each.  "systemd-analyze security garden" scores the unit.
+#
+# Never allow privilege escalation via setuid binaries, sudo, etc.
+#NoNewPrivileges=true
+# Give the service its own private /tmp and /var/tmp.
+#PrivateTmp=true
+# Make /usr, /boot and /etc read-only to the service.  Do NOT enable this
+# if the program writes into /home/garden; use StateDirectory instead.
+#ProtectSystem=full
+# Hide /home, /root and /run/user from the service.
+#ProtectHome=true
+# Block changes to kernel tunables and module loading.
+#ProtectKernelTunables=true
+#ProtectKernelModules=true
+#ProtectControlGroups=true
+# Do NOT set PrivateDevices=true if the program uses GPIO, I2C, SPI or
+# serial ports: it hides /dev/gpiochip*, /dev/i2c-*, etc.
+
+
+###############################################################################
+# [Install] -- what "systemctl enable" does.  Only read by enable/disable;
+# it has no effect on a running service.
+###############################################################################
+[Install]
+
+# "systemctl enable garden" creates a symlink in
+#   /etc/systemd/system/multi-user.target.wants/
+# so that the service starts whenever the system reaches multi-user mode,
+# i.e. every normal boot, with or without a graphical desktop.
+WantedBy=multi-user.target
