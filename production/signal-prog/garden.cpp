@@ -49,7 +49,6 @@
 
 bool verbose = false;		///< Chatter
 static bool debug = false;	///< Do not go into background
-static const bool GPIO_ON = false;	///< GPIO is "on" when returning false
 
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
