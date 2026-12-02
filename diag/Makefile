@@ -8,3 +8,6 @@ clean:
 
 install:
 	@for i in $(DIRS); do echo "==== $$i";(cd $$i;make install);done
+
+cppcheck:
+	@for i in $(DIRS); do echo "==== $$i";(cd $$i;make cppcheck);done

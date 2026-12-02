@@ -49,6 +49,7 @@
 
 bool verbose = false;		///< Chatter
 static bool debug = false;	///< Do not go into background
+static const bool GPIO_ON = false;	///< GPIO is "on" when returning false
 
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
@@ -56,7 +57,7 @@ static bool debug = false;	///< Do not go into background
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
 // Silent Swtich
-static const char* const SILENT_SWITCH = "GPIO18";	///< GPIO for silence
+static const char* const SILENT_SWITCH = "GPIO4";	///< GPIO for silence
 static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
 						
 // H2 Signal
