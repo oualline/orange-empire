@@ -1,4 +1,4 @@
-PROGS= garden button_type button_avr button_test silent_switch
+PROGS= garden button_type button_avr button_test silent_switch status
 PROGS_OBS=button_mcp ding
 
 CXX=g++
@@ -51,11 +51,16 @@ GARDEN_SRC=garden.cpp 			\
     ../relay-test/relay.cpp		\
     ../relay-test/gpio.cpp		\
     ../relay-test/saint-relay.cpp	\
+    ../relay-test/status-shm.cpp	\
 
 garden: garden.cpp $(GARDEN_SRC) ../relay-test/relay.h \
         ../relay-test/orig-relay.h \
-        ../relay-test/saint-relay.h device.h button.h
+        ../relay-test/saint-relay.h ../relay-test/status.h device.h button.h
 	$(CXX) $(CXXFLAGS) -DRELAY_GARDEN -I../relay-test -o garden $(GARDEN_SRC) -lrt -lpthread -lgpiodcxx -lftdi1
+
+# Status of the shared memory written by garden
+status: ../relay-test/status.cpp ../relay-test/status.h ../relay-test/relay.h
+	$(CXX) $(CXXFLAGS) -DRELAY_GARDEN -I../relay-test -o status ../relay-test/status.cpp
 
 process-key: process-key.cpp
 	$(CXX) $(CXXFLAGS) -o process-key process-key.cpp
@@ -75,5 +80,5 @@ clean:
 # ---- cppcheck ----
 CPPCHECK_FLAGS=-DRELAY_GARDEN -I../relay-test
 CPPCHECK_SRCS=$(GARDEN_SRC) button_type.cpp button_avr.cpp button_test.cpp \
-	silent_switch.cpp
+	silent_switch.cpp ../relay-test/status.cpp
 include ../../cppcheck.mk

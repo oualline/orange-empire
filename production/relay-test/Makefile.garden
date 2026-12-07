@@ -1,15 +1,20 @@
 CXX=g++
-CXXFLAGS=-std=c++17 -Wall -Wextra -ggdb -DRELAY_GARDEN
+CPPFLAGS=-DRELAY_GARDEN -DRELAY_TEST
+CXXFLAGS=-std=c++17 -Wall -Wextra -ggdb $(CPPFLAGS)
 
-OBJS=relay-test.o orig-relay.o relay.o saint-relay.o
+OBJS=relay-test.o orig-relay.o relay.o saint-relay.o status-shm.o
 
-all: relay-test
+all: relay-test status
 
 install:
 	@echo "Nothing to install"
 
 relay-test: $(OBJS)
 	$(CXX) -ggdb -o relay-test $(OBJS) -lgpiodcxx -lftdi1
+
+# Status of the shared memory written by relay-test (garden version)
+status: status.cpp status.h relay.h
+	$(CXX) $(CXXFLAGS) -o status status.cpp
 
 %.o: %.cpp
 	$(CXX) $(CXXFLAGS) -c $<
@@ -21,9 +26,9 @@ D_FILES=$(OBJS:%.o=%.d)
 -include $(D_FILES)
 
 clean:
-	rm -f relay-test *.o *.d gcc_defs.h checkers.log
+	rm -f relay-test status *.o *.d gcc_defs.h checkers.log
 
 # ---- cppcheck ----
 CPPCHECK_FLAGS=-DRELAY_GARDEN
-CPPCHECK_SRCS=$(OBJS:.o=.cpp)
+CPPCHECK_SRCS=$(OBJS:.o=.cpp) status.cpp
 include ../../cppcheck.mk

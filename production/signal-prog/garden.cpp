@@ -18,6 +18,7 @@
 #include <memory>
 
 #include <cstdio>
+#include <cstring>
 
 #include <arpa/inet.h>
 #include <errno.h>
@@ -44,6 +45,7 @@
 
 #include "relay.h"
 #include "gpio.h"
+#include "status.h"
 #include "device.h"
 #include "button.h"
 
@@ -58,6 +60,10 @@ static bool debug = false;	///< Do not go into background
 // Silent Swtich
 static const char* const SILENT_SWITCH = "GPIO4";	///< GPIO for silence
 static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
+
+/// Shared memory status block (nullptr if it could not be created)
+static struct SharedStatus* Status = nullptr;
+static const unsigned int SWITCH_POLL = 1;	///< Seconds between switch status updates
 						
 // H2 Signal
 static const int H2_WAIT = 5;	///< Turn lunar for 5 seconds
@@ -306,9 +312,50 @@ static std::string push(HANDLER_ID id)
  */
 static void relay(const char* const ThreadName, const RELAY_NAME Relay, const RELAY_STATE State)
 {
-    // Get the id of the pin in the module
-    auto ModuleId = RelayInfo[static_cast<unsigned int>(Relay)].ModuleId;
-    RelayInfo[static_cast<unsigned int>(Relay)].FunctPtr(ThreadName, ModuleId, State);
+    SetRelay(ThreadName, Relay, State);
+}
+/**
+ * @brief Read the silent switch and record it in the status memory
+ *
+ * @return The state of the switch
+ */
+static GPIO_STATE get_silent(void)
+{
+    const GPIO_STATE State = SilentGPIO.Get();	// Current switch state
+    if (Status != nullptr)
+	Status->SwitchStatus[static_cast<unsigned int>(SWITCHES::SILENT)].Status = State;
+    return (State);
+}
+/**
+ * @brief Keep the switch status up to date
+ *
+ * @return Never returns
+ */
+static void* switch_thread(void*)
+{
+    while (true) {
+	get_silent();
+	sleep(SWITCH_POLL);
+    }
+    return (nullptr);
+}
+/**
+ * @brief Add a button press to the button log (newest first)
+ *
+ * @param button The button that was pressed
+ */
+static void log_button(const char button)
+{
+    static std::mutex log_lock;	// Input and command threads both log
+
+    if (Status == nullptr)
+	return;
+    std::lock_guard<std::mutex> guard(log_lock);
+    // Push everything down one, dropping the oldest
+    memmove(&Status->ButtonLog[1], &Status->ButtonLog[0],
+	    sizeof(Status->ButtonLog[0]) * (BUTTON_LOG_SIZE - 1));
+    Status->ButtonLog[0].Button = button;
+    Status->ButtonLog[0].When = time(nullptr);
 }
 /**
  * @brief Handle the h2 signal
@@ -364,7 +411,7 @@ static void generic_ww(
 	    syslog(LOG_ERR, "%s: ERROR: Semaphore failed -- abort ", me->name);
 	    exit(8);
 	}
-	if (SilentGPIO.Get() == GPIO_STATE::GPIO_ON) {
+	if (get_silent() == GPIO_STATE::GPIO_ON) {
 	    continue;
 	}
 #ifdef LOW_NOISE
@@ -468,7 +515,7 @@ static void* handle_arm(void* me_v)
 	    syslog(LOG_ERR, "arm: ERROR: Semaphore failed -- abort ");
 	    exit(8);
 	}
-	if (SilentGPIO.Get() == GPIO_STATE::GPIO_OFF) {
+	if (get_silent() == GPIO_STATE::GPIO_OFF) {
 	    relay(me->name, RELAY_NAME::XING_BELL, RELAY_STATE::RELAY_ON);
 	}
 	relay(me->name, RELAY_NAME::XING_LIGHT, RELAY_STATE::RELAY_ON);
@@ -924,6 +971,9 @@ static void lamp_test(void)
  */
 static std::string do_button(const char button)
 {
+    if ((static_cast<BUTTONS>(button) >= FIRST_BUTTON) && (static_cast<BUTTONS>(button) <= LAST_BUTTON))
+	log_button(button);
+
     // TODO: Update for new buttons
     switch (static_cast<BUTTONS>(button)) {
 	case BUTTONS::H2:
@@ -961,7 +1011,7 @@ static std::string do_button(const char button)
  */
 static std::string silent_status(void)
 {
-    return (SilentGPIO.Get() == GPIO_STATE::GPIO_ON ? "Silent is on" : "Silent is off");
+    return (get_silent() == GPIO_STATE::GPIO_ON ? "Silent is on" : "Silent is off");
 }
 
 /**
@@ -1030,6 +1080,7 @@ static std::string do_cmd(const char* const cmd)
     switch (cmd[0]) {
 	case 'r':
 	    OrigRelay::RelayReset();
+	    RelayStatusReset(OrigRelay::Relay);
 	    return ("OK");
 	case 'i':
 	    return(get_ip_address() + "\n");
@@ -1084,11 +1135,11 @@ static void cmd_line(void)
  */
 static void usage(void)
 {
-    std::cout << "Usage is garden [-v] [-s] [-d] [-r] " << std::endl;
+    std::cout << "Usage is garden [-v] [-c] [-d] [-s] " << std::endl;
     std::cout << "       -v Verbose " << std::endl;
-    std::cout << "       -s Log to stderr and syslog " << std::endl;
+    std::cout << "       -c Log to stderr and syslog " << std::endl;
     std::cout << "       -d debug " << std::endl;
-    std::cout << "       -r Simulate relays " << std::endl;
+    std::cout << "       -s Simulate relays " << std::endl;
     exit(8);
 }
 
@@ -1256,6 +1307,7 @@ static void* input_thread(void*)
 	syslog(LOG_NOTICE, "Input character %c", ch);
 
 	if ((static_cast<BUTTONS>(ch) >= FIRST_BUTTON) && (static_cast<BUTTONS>(ch) <= LAST_BUTTON)) {
+	    log_button(ch);
 	    // Map the button to what need to be used
 	    HANDLER_ID handler_index = button_handler_map[ch - '0'];
 
@@ -1284,24 +1336,24 @@ int main(int argc, char *argv[])
     try {
 	bool stdout_log = false;	// Send log messages to stdout
 	//	-- v verbose
-	//	-- s log to stdout
+	//	-- c log to stdout
 	//	-- d Debug -- stay in foreground
-	//	-- r Simulate relays
+	//	-- s Simulate relays
 	int opt;	// Option we are looking
-	while ((opt = getopt(argc, argv, "vsdr")) != -1) {
+	while ((opt = getopt(argc, argv, "vcds")) != -1) {
 	    switch (opt) {
 		case 'v':
 		    OrigRelay::Verbose = true;
 		    Saint1.Verbose = true;
 		    Saint2.Verbose = true;
 		    break;
-		case 's':
+		case 'c':
 		    stdout_log = true;
 		    break;
 		case 'd':
 		    debug = true;
 		    break;
-		case 'r':
+		case 's':
 		    OrigRelay::Simulate = true;
 		    Saint1.Simulate = true;
 		    Saint2.Simulate = true;
@@ -1318,6 +1370,10 @@ int main(int argc, char *argv[])
 
 	// Open up the syslog system
 	openlog("garden", stdout_log ? LOG_PERROR : 0, LOG_USER); 
+
+	// Status memory for the status program
+	Status = StatusCreate();
+	RelayStatusInit(Status != nullptr ? Status->RelayStatus : nullptr);
 
 	OrigRelay::RelaySetup();
 	Saint1.Init();
@@ -1343,6 +1399,12 @@ int main(int argc, char *argv[])
 	    exit(8);
 	}
 #endif // LOW_NOISE
+
+	pthread_t switch_id;	// ID of the switch status thread
+	if (pthread_create(&switch_id, NULL, switch_thread, NULL)) {
+	    syslog(LOG_ERR, "pthread_create failed for switch thread -- abort");
+	    exit(8);
+	}
 
 	pthread_t socket_id;	// ID number of the handler
 	if (pthread_create(&socket_id, NULL, start_socket, NULL)) {

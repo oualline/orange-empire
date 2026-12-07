@@ -43,8 +43,10 @@ class Ftdi {
     public:
 	/**
 	 * @brief Initialize the device
+	 *
+	 * @param _Simulate Simulate relay
 	 */
-	void Init();
+	void Init(const bool _Simulate);
 	/**
 	 * @brief Open or reopen the device.
 	 */

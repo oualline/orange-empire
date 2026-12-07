@@ -17,9 +17,11 @@ CFLAGS=-DRELAY_ACME -g -Wall -Wextra -std=c++2a \
     -I../../production/relay-test/ 
 
 PROGS=all-off acme master bell-diag conf ir
+# Programs that are installed without setuid root
+USER_PROGS=status
 PROGS_OBS= wind-demo short-demo long-demo 
 
-all: $(PROGS)
+all: $(PROGS) $(USER_PROGS)
 
 ir: ir.cpp
 	g++ $(CFLAGS) -DTEST -o ir ir.cpp -lpthread
@@ -74,9 +76,19 @@ demo: $(DEMO_OBJS)
 	sudo chown root demo
 	sudo chmod u+s demo
 
-ACME_OBJS=acme.o relay.o common.o hw.o ir.o gpio-relay.o gpio.o
+ACME_OBJS=acme.o relay.o common.o hw.o ir.o gpio-relay.o gpio.o status-shm.o
 acme: $(ACME_OBJS)
 	g++ $(CFLAGS) -o acme $(ACME_OBJS) -lpthread ${LIBS}
+
+# Status of the shared memory written by acme
+status: status.o
+	g++ $(CFLAGS) -o status status.o
+
+status.o: ../../production/relay-test/status.cpp ../../production/relay-test/status.h
+	g++ $(CFLAGS) -c ../../production/relay-test/status.cpp
+
+status-shm.o: ../../production/relay-test/status-shm.cpp ../../production/relay-test/status.h
+	g++ $(CFLAGS) -c ../../production/relay-test/status-shm.cpp
 
 ir.o: ir.cpp ir.h
 	g++ $(CFLAGS) -c -o ir.o ir.cpp
@@ -98,7 +110,7 @@ gpio-relay.o: ../../production/relay-test/gpio-relay.cpp
 
 DESTDIR=/home/garden/bin
 
-install: $(PROGS) 
+install: $(PROGS) $(USER_PROGS)
 	mkdir -p $(DESTDIR)
 	-sudo killall acme master wind-demo short-demo long-demo 
 	sudo cp setup.sh first.sh $(PROGS) conf /home/garden/bin
@@ -106,6 +118,7 @@ install: $(PROGS)
 	    sudo chown root $(DESTDIR)/$$BINARY;	\
 	    sudo chmod u+s $(DESTDIR)/$$BINARY;		\
 	done
+	sudo cp $(USER_PROGS) $(DESTDIR)
 	sudo cp acme.conf /home/garden
 	sudo chown garden:garden /home/garden/acme.conf
 	#sudo cp -r cooked /home/garden
@@ -115,7 +128,7 @@ install: $(PROGS)
 	sudo cp start.sh $(DESTDIR)
 
 clean:
-	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag conf ir
+	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag conf ir status
 	rm -f gcc_defs.h checkers.log
 
 relay.d: ../../production/relay-test/relay.cpp 
@@ -141,5 +154,7 @@ CPPCHECK_FLAGS=-DRELAY_ACME -I../../production/relay-test/
 CPPCHECK_SRCS=$(SRCS) common.cpp \
 	../../production/relay-test/relay.cpp \
 	../../production/relay-test/gpio.cpp \
-	../../production/relay-test/gpio-relay.cpp
+	../../production/relay-test/gpio-relay.cpp \
+	../../production/relay-test/status.cpp \
+	../../production/relay-test/status-shm.cpp
 include ../../cppcheck.mk

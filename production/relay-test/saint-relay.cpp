@@ -15,7 +15,7 @@
  */
 void Saint::Init()
 {
-    FtdiInterface.Init();
+    FtdiInterface.Init(Simulate);
 }
 
 /**
@@ -48,8 +48,9 @@ void Saint::SetRelay(const char* const ThreadName, const unsigned int Relay, con
     FtdiInterface.WriteRelayBits();
 }
 
-void Ftdi::Init()
+void Ftdi::Init(const bool _Simulate)
 {
+    Simulate = _Simulate;
     // Start with everything off
     RelayBits = 0;
     OpenDevice();
@@ -71,7 +72,7 @@ void Ftdi::OpenDevice()
     if (result != 0)
     {
 	std::cerr << "Error: Unable to open ftdi device: " << result << 
-	    "(" << ftdi_get_error_string(ftdi) << std::endl;
+	    "(" << ftdi_get_error_string(ftdi) << ')' << std::endl;
 	exit(8);
     }
     ftdi_set_bitmode(ftdi, 0xFF, BITMODE_BITBANG);

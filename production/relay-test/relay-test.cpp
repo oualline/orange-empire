@@ -22,6 +22,10 @@
 #include <syslog.h>
 
 #include "relay.h"
+#include "status.h"
+#ifndef RELAY_TEST	// We are the test program
+#error RELAY_TEST not defined
+#endif // RELAY_TEST
 /**
  * @brief Print the status of each relay an input
  */
@@ -53,7 +57,7 @@ static void CmdRelay(const std::string& RelayName, enum RELAY_STATE State)
     }
     for (unsigned int i = 0; RelayInfo[i].name != nullptr; ++i) {
 	if (RelayName.at(0) == RelayInfo[i].RelayChar) {
-	    RelayInfo[i].FunctPtr("test", RelayInfo[i].ModuleId, State);
+	    SetRelay("test", static_cast<RELAY_NAME>(i), State);
 	    return;
 	}
     }
@@ -93,7 +97,7 @@ int main(int argc, char* argv[])
 {
     while (true) {
 	// Get the next option
-	int opt = getopt(argc, argv, "s:v");
+	int opt = getopt(argc, argv, "sv");
 	if (opt < 0)
 	    break;
 	switch (opt) {
@@ -102,12 +106,9 @@ int main(int argc, char* argv[])
 		GpioRelay::Simulate = true;
 #endif // RELAY_ACME
 #ifdef RELAY_GARDEN
-		if (strchr(optarg, 'o') != nullptr)
-		    OrigRelay::Simulate = true;
-		if (strchr(optarg, '1') != nullptr)
-		    Saint1.Simulate = true;
-		if (strchr(optarg, '2') != nullptr)
-		    Saint2.Simulate = true;
+		OrigRelay::Simulate = true;
+		Saint1.Simulate = true;
+		Saint2.Simulate = true;
 #endif // RELAY_GARDEN
 		break;
 	    case 'v':
@@ -115,16 +116,13 @@ int main(int argc, char* argv[])
 		GpioRelay::Verbose = true;
 #endif // RELAY_ACME
 #ifdef RELAY_GARDEN
-		if (strchr(optarg, 'o') != nullptr)
-		    OrigRelay::Verbose = true;
-		if (strchr(optarg, '1') != nullptr)
-		    Saint1.Verbose = true;
-		if (strchr(optarg, '2') != nullptr)
-		    Saint2.Verbose = true;
+		OrigRelay::Verbose = true;
+		Saint1.Verbose = true;
+		Saint2.Verbose = true;
 #endif // RELAY_GARDEN
 		break;
 	    default: /* '?' */
-		std::cerr << "Usage: " << argv[0] << "[-s<o12>] [-v<o12>] " << std::endl;
+		std::cerr << "Usage: " << argv[0] << "[-s] [-v] " << std::endl;
 		exit(EXIT_FAILURE);
 	}
     }
@@ -138,6 +136,11 @@ int main(int argc, char* argv[])
     Saint1.Init();
     Saint2.Init();
 #endif // RELAY_GARDEN
+
+    // Status memory for the status program.  For RELAY_GARDEN the
+    // switch and button log entries are left zero (garden owns them).
+    struct SharedStatus* const Status = StatusCreate();
+    RelayStatusInit(Status != nullptr ? Status->RelayStatus : nullptr);
 
     while (1) {
 	std::cout << "Cmd: " << std::flush;
@@ -165,6 +168,7 @@ int main(int argc, char* argv[])
 	    case 'r':
 #ifdef RELAY_GARDEN
 		OrigRelay::RelayReset();
+		RelayStatusReset(OrigRelay::Relay);
 #elif RELAY_GPIO
 		OrigRelay::RelayReset();
 #endif // RELAY_GPIO

@@ -8,12 +8,16 @@ RELAY_OBJS=gpio-relay.o gpio.o
 
 CXXFLAGS=-std=c++17 -Wall -Wextra -ggdb -D$(DEFINE)
 
-OBJS=relay-test.o $(RELAY_OBJS) relay.o 
+OBJS=relay-test.o $(RELAY_OBJS) relay.o status-shm.o
 
-all: relay-test gpio-test
+all: relay-test gpio-test status
 
 gpio-test: gpio-test.cpp gpio.cpp gpio.h
 	$(CXX) $(CXXFLAGS) -o gpio-test gpio-test.cpp gpio.cpp $(LIBS)
+
+# Status of the shared memory written by relay-test (acme version)
+status: status.cpp status.h relay.h
+	$(CXX) $(CXXFLAGS) -o status status.cpp
 
 install:
 	@echo "Nothing to install"
@@ -31,9 +35,9 @@ D_FILES=$(OBJS:%.o=%.d)
 -include $(D_FILES)
 
 clean:
-	rm -f relay-test gpio-test *.o *.d gcc_defs.h checkers.log
+	rm -f relay-test gpio-test status *.o *.d gcc_defs.h checkers.log
 
 # ---- cppcheck ----
 CPPCHECK_FLAGS=-D$(DEFINE)
-CPPCHECK_SRCS=$(OBJS:.o=.cpp) gpio-test.cpp
+CPPCHECK_SRCS=$(OBJS:.o=.cpp) gpio-test.cpp status.cpp
 include ../../cppcheck.mk

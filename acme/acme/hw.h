@@ -42,9 +42,7 @@ extern struct head_map h2_map;
  */
 static inline void RELAY(const char* const Who, const RELAY_NAME Index, enum RELAY_STATE State) 
 {
-    // Index as an unisgned
-    unsigned int IntIndex = static_cast<unsigned int>(Index);
-    RelayInfo[IntIndex].FunctPtr(Who, RelayInfo[IntIndex].ModuleId, State);
+    SetRelay(Who, Index, State);	// Also records the state in the status memory
 }
 
 // Class for the manipulation of a head

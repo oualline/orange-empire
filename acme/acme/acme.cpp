@@ -22,6 +22,7 @@
 #include "conf.h"
 #include "hw.h"
 #include "ir.h"
+#include "status.h"
 
 static const int PASSWORD_TIMEOUT = (30 * 1000);	// 30 seconds to enter the password
 
@@ -800,6 +801,11 @@ int main(int argc, char* argv[])
 
     signal(SIGTERM, byebye);
     signal(SIGINT, byebye);
+
+    // Status memory for the status program
+    struct SharedStatus* Status = StatusCreate();
+    RelayStatusInit(Status != nullptr ? Status->RelayStatus : nullptr);
+
     RelaySetup();
     ir_connect();
 

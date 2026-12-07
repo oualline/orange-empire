@@ -39,6 +39,7 @@ static inline void SetSimulate(void) {
  */
 static inline void RelayReset(void) {
     GpioRelay::RelayReset();
+    RelayStatusReset(GpioRelay::Relay);
 }
 /**
  * Setup the relays

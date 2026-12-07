@@ -113,6 +113,8 @@ class RelayError: public std::exception {
     D(XING_LIGHT, "G)Xing Light", 'G', Saint1Relay, 7), /* [7] xing light */            \
     D(XING_BELL,  "H)Xing Bell",  'H', Saint1Relay, 8), /* [8] xing bell */             \
 
+#define LAST_RELAY XING_BELL	///< Last relay in the list
+
 typedef const unsigned int RelayModuleId;	///< How we identify a relay
 #define RELAY_NONE   99	///< A relay id for no relay
 
@@ -207,4 +209,29 @@ struct RelayInfoStruct {
 };
 /// Information about the various relays
 extern struct RelayInfoStruct RelayInfo[];
+
+struct RelayStatus;	// Defined in status.h
+
+/**
+ * @brief Tell the relay module where to record relay states
+ *
+ * All relays are marked off.
+ *
+ * @param Status The RelayStatus array in shared memory (nullptr = don't record)
+ */
+extern void RelayStatusInit(struct RelayStatus* const Status);
+/**
+ * @brief Mark relays off in the status array after a reset
+ *
+ * @param Which Only mark the relays driven by this function (nullptr = all)
+ */
+extern void RelayStatusReset(RelayFunct* const Which = nullptr);
+/**
+ * @brief Turn a relay on or off and record the new state
+ *
+ * @param ThreadName Name of who is doing this
+ * @param Relay The relay to change
+ * @param State The state to change it to
+ */
+extern void SetRelay(const char* const ThreadName, const RELAY_NAME Relay, const RELAY_STATE State);
 #endif // __RELAY_H__
