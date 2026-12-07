@@ -12,3 +12,7 @@ clean:
 install:
 	@for i in $(DIRS); do echo "==== $$i";(cd $$i;make install);done
 	cd relay-test; make -f Makefile.garden install
+
+cppcheck:
+	@for i in $(DIRS); do echo "==== $$i";(cd $$i;make cppcheck);done
+	cd relay-test; make -f Makefile.garden cppcheck

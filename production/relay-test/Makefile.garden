@@ -21,4 +21,9 @@ D_FILES=$(OBJS:%.o=%.d)
 -include $(D_FILES)
 
 clean:
-	rm -f relay-test *.o *.d
+	rm -f relay-test *.o *.d gcc_defs.h checkers.log
+
+# ---- cppcheck ----
+CPPCHECK_FLAGS=-DRELAY_GARDEN
+CPPCHECK_SRCS=$(OBJS:.o=.cpp)
+include ../../cppcheck.mk

@@ -37,7 +37,7 @@
  */
 static void grab_dev(const int fd) 
 {
-    if (ioctl(fd, EVIOCGRAB, (void *)1) != 0) {
+    if (ioctl(fd, EVIOCGRAB, reinterpret_cast<void *>(1)) != 0) {
 	std::cout << "Grab failed for fd=" << fd << " aborting" << std::endl;
 	exit(8);
     }

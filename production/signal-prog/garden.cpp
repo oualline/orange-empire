@@ -169,7 +169,7 @@ static const bool LowNoiseActive = false;		///< We don't have low noise
 #endif // LOW_NOISE
 
 /// Are the signals under control of the low noise function
-static enum {SIGNAL_NORMAL, SIGNAL_LOW_NOISE} signal_mode = SIGNAL_NORMAL;
+static enum class SIGNAL_MODE {SIGNAL_NORMAL, SIGNAL_LOW_NOISE} signal_mode = SIGNAL_MODE::SIGNAL_NORMAL;
 
 /**
  * @brief Clear all pending semaphores
@@ -526,7 +526,11 @@ static void* handle_car(void* me_v)
     while (true) {
 	sem_clear(&me->sem);
 
-	if (signal_mode == SIGNAL_NORMAL) {
+#ifdef LOW_NOISE
+	if (signal_mode == SIGNAL_MODE::SIGNAL_NORMAL) {
+#else // LOW_NOISE
+	if (true) {
+#endif // LOW_NOISE
 	    relay(me->name, RELAY_NAME::TS_LEFT, RELAY_STATE::RELAY_OFF);
 	    relay(me->name, RELAY_NAME::TS_RIGHT, RELAY_STATE::RELAY_OFF);
 	    relay(me->name, RELAY_NAME::DOTS, RELAY_STATE::RELAY_OFF);
@@ -674,7 +678,7 @@ static void LowNoiseStop()
     relay(NAME, RELAY_NAME::GRISWALD, RELAY_STATE::RELAY_ON);
     relay(NAME, RELAY_NAME::G_LIGHTS, RELAY_STATE::RELAY_OFF);
     LowNoiseActive = false;
-    signal_mode = SIGNAL_NORMAL;
+    signal_mode = SIGNAL_MODE::SIGNAL_NORMAL;
 }
 #endif // LOW_NOISE
 /**
@@ -796,7 +800,7 @@ static void* handle_round(void* me_v)
     while (true) {
 	sem_clear(&me->sem);
 
-	if (signal_mode == SIGNAL_NORMAL) {
+	if (signal_mode == SIGNAL_MODE::SIGNAL_NORMAL) {
 	    relay(me->name, RELAY_NAME::R3_RED,    RELAY_STATE::RELAY_OFF);
 	    relay(me->name, RELAY_NAME::R3_YELLOW, RELAY_STATE::RELAY_OFF);
 	    relay(me->name, RELAY_NAME::R3_GREEN,  RELAY_STATE::RELAY_OFF);
@@ -1012,7 +1016,7 @@ static std::string get_ip_address(void)
     close(fd);
 
     /* return result */
-    return (inet_ntoa(((struct sockaddr_in *)&ifr.ifr_addr)->sin_addr));
+    return (inet_ntoa((reinterpret_cast<struct sockaddr_in *>(&ifr.ifr_addr)->sin_addr)));
 }
 /**
  * @brief Process a command
@@ -1156,7 +1160,7 @@ static void* start_socket(void*)
     strncpy(addr.sun_path, socket_path, sizeof(addr.sun_path)-1);
     unlink(socket_path);
 
-    if (bind(fd, (struct sockaddr*)&addr, sizeof(addr)) == -1) {
+    if (bind(fd, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) == -1) {
 	syslog(LOG_ERR, "ERROR: Could not bind to socket.  Command processor stopped");
 	pthread_exit(0);
     }

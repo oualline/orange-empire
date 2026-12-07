@@ -116,6 +116,7 @@ install: $(PROGS)
 
 clean:
 	rm -f *.o *.d all-off acme master long-demo short-demo wind-demo bell-diag conf ir
+	rm -f gcc_defs.h checkers.log
 
 relay.d: ../../production/relay-test/relay.cpp 
 	g++ $(CFLAGS) -MM $*.cpp > $*.d
@@ -133,3 +134,12 @@ gpio-relay.d: ../../production/relay-test/gpio-relay.cpp
 -include $(SRCS:.cpp=.d)
 -include "relay.d"
 -include "gpio-relay.d"
+
+# ---- cppcheck ----
+CPPCHECK_STD=c++20
+CPPCHECK_FLAGS=-DRELAY_ACME -I../../production/relay-test/
+CPPCHECK_SRCS=$(SRCS) common.cpp \
+	../../production/relay-test/relay.cpp \
+	../../production/relay-test/gpio.cpp \
+	../../production/relay-test/gpio-relay.cpp
+include ../../cppcheck.mk

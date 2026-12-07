@@ -28,7 +28,7 @@ void Saint::Init()
 void Saint::SetRelay(const char* const ThreadName, const unsigned int Relay, const RELAY_STATE What)
 {
     if (Verbose) {
-	syslog(LOG_INFO, "THREAD: %s RELAY %d: STATE: %s",
+	syslog(LOG_INFO, "THREAD: %s RELAY %u: STATE: %s",
 	    ThreadName, Relay,
 	    (What == RELAY_STATE::RELAY_ON ? "On" : "Off"));
     }

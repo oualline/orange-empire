@@ -70,4 +70,10 @@ ding: ding.cpp ../relay-test/gpio.cpp ../relay-test/gpio.h
 	$(CXX) $(CXXFLAGS) -I../relay-test -o ding ../relay-test/gpio.cpp ding.cpp -lgpiodcxx
 
 clean:
-	rm -f $(PROGS)
+	rm -f $(PROGS) gcc_defs.h checkers.log
+
+# ---- cppcheck ----
+CPPCHECK_FLAGS=-DRELAY_GARDEN -I../relay-test
+CPPCHECK_SRCS=$(GARDEN_SRC) button_type.cpp button_avr.cpp button_test.cpp \
+	silent_switch.cpp
+include ../../cppcheck.mk

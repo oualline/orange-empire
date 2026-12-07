@@ -31,4 +31,9 @@ D_FILES=$(OBJS:%.o=%.d)
 -include $(D_FILES)
 
 clean:
-	rm -f relay-test *.o *.d
+	rm -f relay-test gpio-test *.o *.d gcc_defs.h checkers.log
+
+# ---- cppcheck ----
+CPPCHECK_FLAGS=-D$(DEFINE)
+CPPCHECK_SRCS=$(OBJS:.o=.cpp) gpio-test.cpp
+include ../../cppcheck.mk

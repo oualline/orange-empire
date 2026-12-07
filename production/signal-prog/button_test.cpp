@@ -54,7 +54,7 @@ int main()
 	    std::cerr << "ERROR: Read error on input pipe" << std::endl;
 	    exit(EXIT_FAILURE);
 	}
-	char& ch = input[0];	// Get the character in a nice variable
+	const char& ch = input[0];	// Get the character in a nice variable
 	std::cout << "Input character " << ch << std::endl;
 
 	if ((static_cast<BUTTONS>(ch) >= FIRST_BUTTON) && (static_cast<BUTTONS>(ch) <= LAST_BUTTON)) {

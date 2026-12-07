@@ -30,7 +30,7 @@ class GpioPin {
 	std::unique_ptr<gpiod::line_request> Request;	///< Line request (input or output)
 	mutable std::mutex Lock;	///< Line requests are not thread safe
     public:
-	explicit GpioPin(const char* const GpioPinName);
+	explicit GpioPin(const char* const _GpioPinName);
 	GpioPin() = delete;
 	GpioPin(const GpioPin&) = delete;
 	GpioPin(GpioPin&&) = delete;

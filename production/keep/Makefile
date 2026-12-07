@@ -8,4 +8,8 @@ install: keep_running
 	sudo cp keep_running /home/garden/bin
 	
 clean: 
-	rm -f keep_running
+	rm -f keep_running gcc_defs.h checkers.log
+
+# ---- cppcheck ----
+CPPCHECK_SRCS=keep_running.cpp
+include ../../cppcheck.mk

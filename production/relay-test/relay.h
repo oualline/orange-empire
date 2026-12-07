@@ -52,7 +52,7 @@ class RelayError: public std::exception {
 	 * @brief Create an error
 	 * @param _error Message explaining the error
 	 */
-	RelayError(const char* const _error):error(_error) {};
+	explicit RelayError(const char* const _error):error(_error) {};
 	RelayError(const RelayError&) = default;	///< Copy constructor
 	RelayError(RelayError&&) = default;		///< Move constructor
 	~RelayError() = default;			///< Destructor
@@ -65,7 +65,7 @@ class RelayError: public std::exception {
 	 * @brief Get the error message
 	 * @return The error message
 	 */
-	const char* what(void) {
+	const char* what(void) const _GLIBCXX_TXN_SAFE_DYN _GLIBCXX_NOTHROW {
 	    return (error.c_str());
 	}
 };

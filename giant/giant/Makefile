@@ -31,7 +31,7 @@ install-etc:
 	sudo update-rc.d giant defaults 88
 
 clean:
-	rm -f *.o *.d all-off giant
+	rm -f *.o *.d all-off giant gcc_defs.h checkers.log
 
 %.d:%.cpp
 	g++ $(CFLAGS) -MM $*.cpp > $*.d
@@ -41,3 +41,9 @@ clean:
 
 
 -include $(SRCS:.cpp=.d)
+
+# ---- cppcheck ----
+CPPCHECK_STD=c++11
+CPPCHECK_FLAGS=-DGIANT_RELAYS -I../../production/signal-prog
+CPPCHECK_SRCS=$(SRCS)
+include ../../cppcheck.mk
