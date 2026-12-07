@@ -92,14 +92,15 @@ class config {
 	    arm_time = _arm_time;
 	    set_config();
 	} 
-	std::string get_demo_name(void) const { 
+	const std::string& get_demo_name(void) const { 
 	    return (demo_name);
 	}
 	void set_demo_name(const std::string& _demo_name) {
 	    demo_name = _demo_name;
 	    set_config();
 	}
-	std::string get_password(void) const {
+	// cppcheck-suppress unusedFunction ; Don't care if not used
+	const std::string& get_password(void) const {
 	    return(password);
 	}
 	bool get_h1_arms(void) const

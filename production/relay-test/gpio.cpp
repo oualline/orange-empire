@@ -69,6 +69,7 @@ void GpioPin::Open(const gpiod::line_settings& Settings)
  *
  * @param PullUp Enable the internal pull-up resistor (default)
  */
+// cppcheck-suppress unusedFunction ; Don't care if not used
 void GpioPin::OpenInput(const bool PullUp)
 {
     Open(gpiod::line_settings()
@@ -97,6 +98,7 @@ void GpioPin::OpenOutput(const bool InitialValue)
  *
  * @return True if pin is set, false otherwise
  */
+// cppcheck-suppress unusedFunction ; Don't care if not used
 GPIO_STATE GpioPin::Get(void) const
 {
     std::lock_guard<std::mutex> Guard(Lock);

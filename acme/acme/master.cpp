@@ -74,19 +74,16 @@ static pid_t start_acme_process()
     if (access("./acme", X_OK) == 0) {
 	if (verbose)
 	    std::cout << "start ./acme" << std::endl;
-	if (!simulate)
-	    execv("./acme", const_cast<char* const *>(args));
+        execv("./acme", const_cast<char* const *>(args));
     }
     else {
 	if (verbose)
 	    std::cout << "start /home/garden/bin/acme" << std::endl;
-	if (!simulate)
-	    execv("/home/garden/bin/acme", const_cast<char* const *>(args));
+	execv("/home/garden/bin/acme", const_cast<char* const *>(args));
     }
     return (-1);	
 }
 /********************************************************
-<<<<<<< HEAD
  * Display an image on the screen
  *
  * Parameters

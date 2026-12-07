@@ -59,18 +59,18 @@ void RelayReset(void)
  */
 void Relay(
 	const char* const ThreadName,	// Name of the thread doing the change
-	const char* const RelayNumber,  // The name of the relay
+	const char* const RelayName,  // The name of the relay
 	const RELAY_STATE state		// The state of the relay
 ) {
 
     if (Verbose) {
 	syslog(LOG_INFO, "THREAD: %s RELAY %s: STATE: %s",
-	    ThreadName, RelayNumber,
+	    ThreadName, RelayName,
 	    (state == RELAY_STATE::RELAY_ON ? "On" : "Off"));
     }
     if (!Simulate) {
 	for (auto& APin: RelayPins) {
-	    if (strcmp(RelayNumber, APin.GpioPinName) == 0) {
+	    if (strcmp(RelayName, APin.GpioPinName) == 0) {
 		APin.Set(state == RELAY_STATE::RELAY_ON);
 		break;
 	    }

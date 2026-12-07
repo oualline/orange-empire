@@ -177,7 +177,7 @@ std::string ir_read(void)
  *
  * Example input: 0000000080010197 00 KEY_NEXT devinput-32
  */
-std::string ir_get_key(std::string line)
+std::string ir_get_key(const std::string& line)
 {
     // Index of the space we want
     size_t space = line.find_first_of(' ');

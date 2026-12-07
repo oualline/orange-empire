@@ -440,6 +440,13 @@ static void arm_time(void)
 
     std::cout << "Arm time in 1/10 of a second: ";
     std::string arm_time_str = read_line(true, NO_TIMEOUT);
+#ifdef QQQ
+    if (!std::ranges::all_of(arm_time_str,
+		[](unsigned char ch) { return std::isdigit(ch); })) {
+	std::cout << "Illegal number -- time unchanged\r" << std::endl;
+	return;
+    }
+#else // QQQ
     for (auto ch: arm_time_str)
     {
 	if (!isdigit(ch)) {
@@ -447,6 +454,7 @@ static void arm_time(void)
 	    return;
 	}
     }
+#endif // QQQ
     // The arm time as integer
     uint32_t arm_time = atol(arm_time_str.c_str());
     if (arm_time > 200) {
