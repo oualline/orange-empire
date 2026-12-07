@@ -31,6 +31,7 @@ CPPCHECK_LIBS ?= --library=std --library=posix
 
 CPPCHECK=cppcheck --enable=all --inconclusive \
 		--language=$(CPPCHECK_LANG) --std=$(CPPCHECK_STD) \
+		--inline-suppr \
 		--include=gcc_defs.h \
 		--max-configs=1 \
 		$(CPPCHECK_LIBS) \

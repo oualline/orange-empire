@@ -43,6 +43,7 @@ class GpioPin {
 	void Set(const bool Value);
 	GPIO_STATE Get() const;
 	/// @return True if OpenInput() or OpenOutput() has been called
+	// cppcheck-suppress unusedFunction ; may be used elsewhere
 	bool IsOpen() const { return (Request != nullptr); }
     private:
 	void Open(const gpiod::line_settings& Settings);

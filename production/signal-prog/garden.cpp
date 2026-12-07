@@ -179,6 +179,7 @@ static enum class SIGNAL_MODE {SIGNAL_NORMAL, SIGNAL_LOW_NOISE} signal_mode = SI
 static void sem_clear(sem_t* const sem)
 {
     while (sem_trywait(sem) == 0) 
+        // cppcheck-suppress redundantContinue ; empty loop body is intentional
 	continue;
 }
 

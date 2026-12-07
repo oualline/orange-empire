@@ -81,6 +81,7 @@ void GpioPin::OpenInput(const bool PullUp)
  *
  * @param InitialValue Value the pin is driven to as soon as it is requested
  */
+// cppcheck-suppress unusedFunction ; may be used elsewhere
 void GpioPin::OpenOutput(const bool InitialValue)
 {
     Open(gpiod::line_settings()
@@ -110,6 +111,7 @@ GPIO_STATE GpioPin::Get(void) const
  *
  * @param Value The value to set the pin to
  */
+// cppcheck-suppress unusedFunction ; may be used elsewhere
 void GpioPin::Set(const bool Value)
 {
     std::lock_guard<std::mutex> Guard(Lock);
