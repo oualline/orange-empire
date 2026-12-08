@@ -93,7 +93,7 @@ static const struct SharedStatus* StatusOpen(void)
  * @param argv The arguments (none allowed)
  * @return Exit status
  */
-int main(int argc, char* argv[])
+int main(int argc, char* const argv[])
 {
     if (argc != 1) {
 	std::cerr << "Usage: " << argv[0] << std::endl;

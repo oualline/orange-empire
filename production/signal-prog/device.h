@@ -18,15 +18,4 @@ static const char* const INPUT_PIPE = "/tmp/garden.input";
 /// Device name of the Teensy (AVR) keyboard
 static const char* const AVR_KBD = "/dev/input/by-id/usb-MfgName_Keyboard-event-kbd";
 
-/**
- * @brief GPIO line for the silent switch (physical pin 16)
- *
- * The switch shorts the pin to ground when silent is on.  Open it with
- * OpenInput(true, true) (pull-up, active low) so Get() returns GPIO_ON
- * when silent is on.
- *
- * @note This is the BCM GPIO number, not the wiringPi pin number.
- */
-static const char* const SILENT_SWITCH = "GPIO23";
-
 #endif // __DEVICE_H__

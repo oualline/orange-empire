@@ -4,6 +4,45 @@ PROGS_OBS=button_mcp ding
 CXX=g++
 CXXFLAGS=-std=c++17 -Wall -Wextra -ggdb 
 
+# RELAY_GARDEN and the relay-test headers are used for every object so
+# the shared objects (gpio.o) are built the same way for every program.
+CPPFLAGS=-DRELAY_GARDEN -I../relay-test
+
+# Write a .d file next to each .o listing the headers it uses
+DEPFLAGS=-MMD -MP
+
+# Sources in ../relay-test are compiled into objects in this directory
+vpath %.cpp ../relay-test
+
+#------------------------------------------------------------------
+# Sources and libraries for each program
+#------------------------------------------------------------------
+GARDEN_SRC=garden.cpp 			\
+    ../relay-test/orig-relay.cpp	\
+    ../relay-test/relay.cpp		\
+    ../relay-test/gpio.cpp		\
+    ../relay-test/saint-relay.cpp	\
+    ../relay-test/status-shm.cpp
+
+GARDEN_LIBS=-lrt -lpthread -lgpiodcxx -lftdi1
+
+# Status of the shared memory written by garden
+STATUS_SRC=../relay-test/status.cpp
+
+SILENT_SWITCH_SRC=silent_switch.cpp ../relay-test/gpio.cpp
+DING_SRC=ding.cpp ../relay-test/gpio.cpp
+
+USB_LIBS=-lusb-1.0
+
+# Objects are built here, so drop the directory from the source names
+GARDEN_OBJS=$(notdir $(GARDEN_SRC:.cpp=.o))
+STATUS_OBJS=$(notdir $(STATUS_SRC:.cpp=.o))
+SILENT_SWITCH_OBJS=$(notdir $(SILENT_SWITCH_SRC:.cpp=.o))
+DING_OBJS=$(notdir $(DING_SRC:.cpp=.o))
+
+ALL_OBJS=$(sort $(GARDEN_OBJS) $(STATUS_OBJS) $(SILENT_SWITCH_OBJS) $(DING_OBJS) \
+	button_type.o button_test.o button_avr.o button_mcp.o)
+
 all: $(PROGS) 
 
 install: all
@@ -34,51 +73,51 @@ install-etc:
 	#sudo update-rc.d button_mcp defaults 87
 	sudo cp udev/99-garden.rules /etc/udev/rules.d/
 
-button_type: button_type.cpp device.h
-	$(CXX) $(CXXFLAGS) -o button_type button_type.cpp
+#------------------------------------------------------------------
+# Link
+#------------------------------------------------------------------
+garden: $(GARDEN_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(GARDEN_LIBS)
 
-button_mcp: button_mcp.cpp device.h
-	$(CXX) $(CXXFLAGS) -o button_mcp button_mcp.cpp -lusb-1.0
+status: $(STATUS_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
 
-button_test: button_test.cpp device.h button.h
-	$(CXX) $(CXXFLAGS) -o button_test button_test.cpp -lusb-1.0
+silent_switch: $(SILENT_SWITCH_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lgpiodcxx
 
-button_avr: button_avr.cpp device.h button.h
-	$(CXX) $(CXXFLAGS) -o button_avr button_avr.cpp -lusb-1.0
+button_type: button_type.o
+	$(CXX) $(CXXFLAGS) -o $@ $^
 
-GARDEN_SRC=garden.cpp 			\
-    ../relay-test/orig-relay.cpp	\
-    ../relay-test/relay.cpp		\
-    ../relay-test/gpio.cpp		\
-    ../relay-test/saint-relay.cpp	\
-    ../relay-test/status-shm.cpp	\
+button_test: button_test.o
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(USB_LIBS)
 
-garden: garden.cpp $(GARDEN_SRC) ../relay-test/relay.h \
-        ../relay-test/orig-relay.h \
-        ../relay-test/saint-relay.h ../relay-test/status.h device.h button.h
-	$(CXX) $(CXXFLAGS) -DRELAY_GARDEN -I../relay-test -o garden $(GARDEN_SRC) -lrt -lpthread -lgpiodcxx -lftdi1
+button_avr: button_avr.o
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(USB_LIBS)
 
-# Status of the shared memory written by garden
-status: ../relay-test/status.cpp ../relay-test/status.h ../relay-test/relay.h
-	$(CXX) $(CXXFLAGS) -DRELAY_GARDEN -I../relay-test -o status ../relay-test/status.cpp
+# Obsolete
+button_mcp: button_mcp.o
+	$(CXX) $(CXXFLAGS) -o $@ $^ $(USB_LIBS)
 
-process-key: process-key.cpp
-	$(CXX) $(CXXFLAGS) -o process-key process-key.cpp
+# Obsolete -- do NOT run on the garden Pi (drives the silent switch pin)
+ding: $(DING_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^ -lgpiodcxx
 
-silent_switch: silent_switch.cpp device.h ../relay-test/gpio.cpp ../relay-test/gpio.h
-	$(CXX) $(CXXFLAGS) -I../relay-test -o silent_switch ../relay-test/gpio.cpp silent_switch.cpp -lgpiodcxx 
+#------------------------------------------------------------------
+# Compile (also writes the .d dependency file)
+#------------------------------------------------------------------
+%.o: %.cpp
+	$(CXX) $(CXXFLAGS) $(CPPFLAGS) $(DEPFLAGS) -c -o $@ $<
 
-read-key: read-key.cpp
-	$(CXX) $(CXXFLAGS) -o read-key read-key.cpp
-
-ding: ding.cpp ../relay-test/gpio.cpp ../relay-test/gpio.h
-	$(CXX) $(CXXFLAGS) -I../relay-test -o ding ../relay-test/gpio.cpp ding.cpp -lgpiodcxx
+# Header dependencies from the last compile (missing on a clean tree)
+-include $(ALL_OBJS:.o=.d)
 
 clean:
-	rm -f $(PROGS) gcc_defs.h checkers.log
+	rm -f $(PROGS) $(PROGS_OBS) *.o *.d gcc_defs.h checkers.log
+
+.PHONY: all install install-etc clean
 
 # ---- cppcheck ----
 CPPCHECK_FLAGS=-DRELAY_GARDEN -I../relay-test
-CPPCHECK_SRCS=$(GARDEN_SRC) button_type.cpp button_avr.cpp button_test.cpp \
-	silent_switch.cpp ../relay-test/status.cpp
+CPPCHECK_SRCS=$(GARDEN_SRC) $(STATUS_SRC) button_type.cpp button_avr.cpp \
+	button_test.cpp silent_switch.cpp
 include ../../cppcheck.mk

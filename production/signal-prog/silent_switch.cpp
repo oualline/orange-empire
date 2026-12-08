@@ -5,19 +5,24 @@
 #include <syslog.h>
 
 #include "gpio.h"
-static const char* const SILENT_SWITCH = "GPIO23";	///< GPIO for silence
-static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
+#define GEN_INFO
+#define GEN_PIN
+#include "gpio-list.h"
 
 int main()
 {
+    std::cout << "Switch is " << GInfo(GPIO_ENUM::SILENT_SWITCH).PinName << 
+                 " Pin " << GInfo(GPIO_ENUM::SILENT_SWITCH).Physical << 
+                 " Description " << GInfo(GPIO_ENUM::SILENT_SWITCH).Name << 
+	    std::endl;
     try {
-	SilentGPIO.OpenInput();
+	GPin(GPIO_ENUM::SILENT_SWITCH).OpenInput();
     }
     catch (std::exception& error) {
-	std::cerr << "Unable to open silence switch " << SILENT_SWITCH << ": " << error.what() << " -- abort",
+	std::cerr << "Unable to open silence switch " << GInfo(GPIO_ENUM::SILENT_SWITCH).PinName << ": " << error.what() << " -- abort",
 	exit(8);
     }
-    if (SilentGPIO.Get() == GPIO_STATE::GPIO_ON) {
+    if (GPin(GPIO_ENUM::SILENT_SWITCH).Get() == GPIO_STATE::GPIO_ON) {
 	std::cout << "Silent is on" << std::endl;
     } else {
 	std::cout << "Silent is off" << std::endl;

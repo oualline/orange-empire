@@ -45,6 +45,9 @@
 
 #include "relay.h"
 #include "gpio.h"
+#define GEN_PIN
+#define GEN_INFO
+#include "gpio-list.h"
 #include "status.h"
 #include "device.h"
 #include "button.h"
@@ -57,7 +60,6 @@ static bool debug = false;	///< Do not go into background
 // Configuration
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
-static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
 
 /// Shared memory status block (nullptr if it could not be created)
 static struct SharedStatus* Status = nullptr;
@@ -319,9 +321,9 @@ static void relay(const char* const ThreadName, const RELAY_NAME Relay, const RE
  */
 static GPIO_STATE get_silent(void)
 {
-    const GPIO_STATE State = SilentGPIO.Get();	// Current switch state
+    const GPIO_STATE State = GPin(GPIO_ENUM::SILENT_SWITCH).Get();	// Current switch state
     if (Status != nullptr)
-	Status->SwitchStatus[static_cast<unsigned int>(SWITCHES::SILENT)].Status = State;
+	Status->SwitchStatus[gIndex(GPIO_ENUM::SILENT_SWITCH)].Status = State;
     return (State);
 }
 /**
@@ -1034,7 +1036,8 @@ static std::string status(void)
 #else // QQQ
     result << "Relays: TBD" << std::endl;
 #endif // QQQ
-    result << SILENT_SWITCH << ": " << silent_status() << std::endl;
+       // @TODO: Fix me
+    result << "QQQ SILENT_SWITCH" << ": " << silent_status() << std::endl;
 #ifdef LOW_NOISE
     result << SWITCH_LOW_NOISE << ": Low noise switch " <<
 	(LowNoiseGPIO.Get() ? "on" : "off") << std::endl;
@@ -1378,13 +1381,13 @@ int main(int argc, char *argv[])
 	Saint2.Init();
 
 	// The silence switch must be opened before any handler calls
-	// SilentGPIO.Get(), or Get() dereferences a null request.
+	// GPin(GPIO_ENUM::SILENT_SWITCH).Get(), or Get() dereferences a null request.
 	try {
-	    SilentGPIO.OpenInput(true, true);	// Pull-up, shorted to ground = silent
+	    GPin(GPIO_ENUM::SILENT_SWITCH).OpenInput(true, true);	// Pull-up, shorted to ground = silent
 	}
 	catch (std::exception& error) {
 	    syslog(LOG_ERR, "Unable to open silence switch %s: %s -- abort",
-		    SILENT_SWITCH, error.what());
+		    GInfo(GPIO_ENUM::SILENT_SWITCH).PinName, error.what());
 	    exit(8);
 	}
 #ifdef LOW_NOISE
