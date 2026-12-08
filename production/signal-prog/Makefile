@@ -65,7 +65,7 @@ status: ../relay-test/status.cpp ../relay-test/status.h ../relay-test/relay.h
 process-key: process-key.cpp
 	$(CXX) $(CXXFLAGS) -o process-key process-key.cpp
 
-silent_switch: silent_switch.cpp
+silent_switch: silent_switch.cpp device.h ../relay-test/gpio.cpp ../relay-test/gpio.h
 	$(CXX) $(CXXFLAGS) -I../relay-test -o silent_switch ../relay-test/gpio.cpp silent_switch.cpp -lgpiodcxx 
 
 read-key: read-key.cpp

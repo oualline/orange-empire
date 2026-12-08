@@ -38,7 +38,7 @@ class GpioPin {
 	GpioPin& operator = (GpioPin&&) = delete;
 	~GpioPin() = default;
     public:
-	void OpenInput(const bool PullUp = true);
+	void OpenInput(const bool PullUp = true, const bool ActiveLow = false);
 	void OpenOutput(const bool InitialValue = false);
 	void Set(const bool Value);
 	GPIO_STATE Get() const;

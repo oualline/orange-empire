@@ -68,12 +68,15 @@ void GpioPin::Open(const gpiod::line_settings& Settings)
  * @brief Open the GPIO pin for reading
  *
  * @param PullUp Enable the internal pull-up resistor (default)
+ * @param ActiveLow Invert the pin, so a pin pulled to ground reads
+ * 	GPIO_ON.  Use for a switch that shorts the pin to ground.
  */
 // cppcheck-suppress unusedFunction ; Don't care if not used
-void GpioPin::OpenInput(const bool PullUp)
+void GpioPin::OpenInput(const bool PullUp, const bool ActiveLow)
 {
     Open(gpiod::line_settings()
 	.set_direction(gpiod::line::direction::INPUT)
+	.set_active_low(ActiveLow)
 	.set_bias(PullUp ? gpiod::line::bias::PULL_UP : gpiod::line::bias::DISABLED));
 }
 

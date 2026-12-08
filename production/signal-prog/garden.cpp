@@ -57,8 +57,6 @@ static bool debug = false;	///< Do not go into background
 // Configuration
 /*------------------------------------------------------*/
 /*------------------------------------------------------*/
-// Silent Swtich
-static const char* const SILENT_SWITCH = "GPIO4";	///< GPIO for silence
 static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
 
 /// Shared memory status block (nullptr if it could not be created)
@@ -1382,7 +1380,7 @@ int main(int argc, char *argv[])
 	// The silence switch must be opened before any handler calls
 	// SilentGPIO.Get(), or Get() dereferences a null request.
 	try {
-	    SilentGPIO.OpenInput();
+	    SilentGPIO.OpenInput(true, true);	// Pull-up, shorted to ground = silent
 	}
 	catch (std::exception& error) {
 	    syslog(LOG_ERR, "Unable to open silence switch %s: %s -- abort",

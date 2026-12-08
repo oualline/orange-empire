@@ -5,7 +5,7 @@
 #include <syslog.h>
 
 #include "gpio.h"
-static const char* const SILENT_SWITCH = "GPIO4";	///< GPIO for silence
+static const char* const SILENT_SWITCH = "GPIO23";	///< GPIO for silence
 static GpioPin SilentGPIO(SILENT_SWITCH);		///< The pin for silence
 
 int main()
